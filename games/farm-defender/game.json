@@ -1,0 +1,39 @@
+{
+  "title": "Farm Defender",
+  "slug": "farm-defender",
+  "description": "Raiders are after your crops. Place and upgrade defenders along the path and hold out through every wave.",
+  "category": "puzzle-and-strategy",
+  "tags": [
+    "strategy",
+    "tower defence",
+    "planning"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#3f9b4f",
+  "howToPlay": [
+    "Choose a defender at the bottom, then tap a grass tile beside the path.",
+    "Start the wave. Each defender is good against different raiders.",
+    "Tap a defender to upgrade or sell it.",
+    "Beat the drum when things get desperate: it freezes every raider."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

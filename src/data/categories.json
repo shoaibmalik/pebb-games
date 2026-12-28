@@ -12,5 +12,19 @@
     "short": "Action & Skill",
     "description": "Games for ages 12 and up. Quick reflexes, smart moves and a best score to beat, with keyboard, mouse or touch.",
     "colour": "#7a4bd0"
+  },
+  {
+    "slug": "puzzle-and-strategy",
+    "title": "Puzzle and Strategy",
+    "short": "Puzzle & Strategy",
+    "description": "Games for ages 12 and up. Plan ahead, think it through, and win with smart moves rather than fast fingers.",
+    "colour": "#2f8fe8"
+  },
+  {
+    "slug": "create-and-design",
+    "title": "Create and Design",
+    "short": "Create & Design",
+    "description": "Games for ages 12 and up. Design, decorate and show off what you make.",
+    "colour": "#d63aa0"
   }
 ]

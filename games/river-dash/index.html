@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>River Dash</title>
+<style>
+:root{--ink:#0d2233;--cream:#f4fbff;--gold:#ffc53d;--red:#ff5a4e;--teal:#10b7a5}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0d2233;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:var(--cream);user-select:none}
+canvas.gl{position:fixed;inset:0;display:block;touch-action:none}
+.hud{position:fixed;inset:0;pointer-events:none;display:none}
+.pill{position:absolute;background:rgba(13,34,51,.72);border-radius:16px;padding:7px 14px;font-weight:900}
+.pill small{display:block;font-size:11px;opacity:.75;letter-spacing:.1em;text-transform:uppercase}
+#pos{left:12px;top:12px;font-size:clamp(28px,6vmin,46px);font-style:italic;line-height:1}
+#tm{left:50%;top:12px;transform:translateX(-50%);font-size:clamp(18px,3.5vmin,26px)}
+#spd{right:12px;top:12px;text-align:right;min-width:120px;font-size:clamp(15px,3vmin,22px)}
+#bar{height:9px;border-radius:6px;background:rgba(255,255,255,.2);margin-top:5px;overflow:hidden}#bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#a5fff0)}
+#prog{position:absolute;left:14px;top:22%;bottom:30%;width:6px;border-radius:4px;background:rgba(255,255,255,.35)}
+#prog b{position:absolute;left:-4px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;margin-bottom:-7px}
+#pop{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-weight:900;font-style:italic;font-size:clamp(24px,6vmin,56px);text-shadow:0 4px 0 var(--ink),0 0 20px rgba(0,0,0,.4);white-space:nowrap}
+.pad{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));display:none;gap:10px;pointer-events:auto}
+.pad b{width:72px;height:72px;border-radius:50%;background:rgba(13,34,51,.55);border:3px solid rgba(244,251,255,.6);display:grid;place-items:center;font-size:24px;touch-action:none}
+#pl{left:12px}#pr{right:12px}
+@media (max-width:420px){.pad b{width:62px;height:62px}.pad{gap:7px}}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:2vh;text-align:center;padding:14px;background:linear-gradient(180deg,rgba(13,34,51,.62),rgba(13,34,51,.2) 45%,rgba(13,34,51,.75));overflow:auto}
+h1{font-size:clamp(46px,11vmin,110px);line-height:.92;font-weight:900;font-style:italic;color:var(--gold);text-shadow:0 5px 0 var(--red),0 10px 0 var(--ink)}
+h2{font-size:clamp(30px,7vmin,60px);color:var(--gold);font-weight:900;font-style:italic}
+p{font-size:clamp(13px,2.2vmin,18px);font-weight:700;max-width:620px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{font-family:inherit;font-weight:900;border:0;cursor:pointer;color:var(--cream);font-size:15px}
+button:disabled{opacity:.5;cursor:default}button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.river{background:rgba(13,34,51,.82);border:3px solid transparent;border-radius:16px;padding:10px 16px;min-width:150px}.river.on{border-color:var(--gold)}.river small{display:block;color:var(--gold);font-size:14px;margin-top:3px}
+.big{font-size:21px;border-radius:40px;padding:15px 44px;background:var(--red);box-shadow:0 5px 0 #a82c28}.big:active{transform:translateY(3px);box-shadow:0 2px 0 #a82c28}
+table{border-collapse:collapse;font-weight:800;font-size:clamp(15px,2.6vmin,20px)}td{padding:4px 14px;text-align:left}tr.me{color:var(--gold)}
+@media (max-height:540px){h1{font-size:42px}h2{font-size:28px}p{font-size:12px}.big{font-size:17px;padding:10px 30px}.river{padding:6px 10px}.screen{gap:7px}}
+</style></head><body>
+<div class="hud" id="hud">
+  <div class="pill" id="pos">1st</div><div class="pill" id="tm">0:00.0</div>
+  <div class="pill" id="spd"><span id="kmh">0 km/h</span><small>Boost</small><div id="bar"><i></i></div></div>
+  <div id="prog"></div><div id="pop"></div>
+  <div class="pad" id="pl"><b data-k="left">◀</b><b data-k="right">▶</b></div>
+  <div class="pad" id="pr"><b data-k="brake">▼</b><b data-k="boost">⚡</b></div>
+</div>
+<div class="screen" id="menu" style="display:flex">
+  <h1>RIVER<br>DASH</h1>
+  <p>Race downriver, dodge rocks and logs, grab fuel for boost, and spin off the ramps. Land straight after a full spin for a big burst of speed.</p>
+  <div class="row" id="rivers"></div>
+  <button class="big" id="go">Race</button>
+  <p style="font-size:13px;opacity:.85">← → steer · ↑ throttle · ↓ brake · Space boost · in the air hold ← or → to spin · M mute · P pause · Esc menu<br>On phones the throttle is automatic.</p>
+</div>
+<div class="screen" id="end"><h2 id="eTitle"></h2><table id="eTable"></table><div class="row"><button class="big" id="again">Race again</button><button class="big" id="back" style="background:var(--teal);box-shadow:none">Rivers</button></div></div>
+<script type="module" src="./main.js"></script>
+</body></html>

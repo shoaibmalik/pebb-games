@@ -1,0 +1,38 @@
+{
+  "title": "Pocket Drift",
+  "slug": "pocket-drift",
+  "description": "Top-down kart racing. Hold drift through the corners to charge sparks, then let go for a boost.",
+  "category": "action-and-skill",
+  "tags": [
+    "racing",
+    "drifting",
+    "high score"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "touch"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#ffb020",
+  "howToPlay": [
+    "↑ gas, ↓ brake, ← → steer.",
+    "Hold Space while turning to drift and charge sparks.",
+    "Let go for a boost: the longer the drift, the bigger the boost.",
+    "Race single tracks, or all three in the cup."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

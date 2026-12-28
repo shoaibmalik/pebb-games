@@ -1,0 +1,39 @@
+{
+  "title": "Rooftop Runner",
+  "slug": "rooftop-runner",
+  "description": "Chase a runaway kite across the rooftops. Jump the gaps, slide under washing lines and grab the coins.",
+  "category": "action-and-skill",
+  "tags": [
+    "running",
+    "timing",
+    "high score"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "mouse",
+    "touch"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#ee5260",
+  "howToPlay": [
+    "Press Space or ↑ to jump. Hold for higher, and press again in the air to double jump.",
+    "Press ↓ to slide under washing lines, or to dive while in the air.",
+    "Miss a roof or hit an obstacle and you lose a heart.",
+    "On a phone, tap the right side to jump and the left side to slide."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

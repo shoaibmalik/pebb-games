@@ -1,0 +1,39 @@
+{
+  "title": "Cannon Crew",
+  "slug": "cannon-crew",
+  "description": "Take turns lobbing shells across the hills. Read the wind, blast the ground away and knock out the other crew.",
+  "category": "puzzle-and-strategy",
+  "tags": [
+    "strategy",
+    "aiming",
+    "two players"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#ef4e5a",
+  "howToPlay": [
+    "Drag back anywhere to aim, and let go to fire.",
+    "Watch the wind: it pushes every shell.",
+    "Try special shells: cluster, big one, bouncer and digger.",
+    "Play against an easy, medium or hard bot, or a friend on the same screen."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

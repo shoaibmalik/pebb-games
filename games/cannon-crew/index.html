@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>Cannon Crew</title>
+<style>
+:root{--ink:#1b1430;--cream:#fff7e6;--gold:#ffc43d;--red:#ef4e5a;--blue:#3d8bff}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:var(--cream);user-select:none}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+#hud{display:none;position:fixed;inset:0;pointer-events:none}
+.pill{position:absolute;background:rgba(27,20,48,.76);border-radius:14px;padding:7px 12px;font-weight:900}
+#t0{left:10px;top:10px}#t1{right:10px;top:10px;text-align:right}
+.team{width:clamp(96px,22vw,230px);font-size:clamp(12px,2vmin,16px)}.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;transition:width .5s}
+#wind{left:50%;top:10px;transform:translateX(-50%);text-align:center;min-width:104px;font-size:14px}
+#say{position:absolute;left:0;right:0;top:23%;text-align:center;font-weight:900;font-size:clamp(20px,5vmin,42px);text-shadow:0 3px 0 var(--ink),0 0 18px rgba(0,0,0,.5);padding:0 12px}
+#ctl{position:absolute;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;align-items:flex-end;flex-wrap:wrap;padding:0 8px}
+#ctl>*{pointer-events:auto}
+.grp{display:flex;gap:5px;background:rgba(27,20,48,.8);border-radius:16px;padding:6px}
+button{font-family:inherit;font-weight:900;border:0;cursor:pointer;color:var(--cream);background:rgba(255,255,255,.12);border-radius:11px;font-size:14px;min-width:42px;min-height:42px}
+button:disabled{opacity:.35;cursor:default}button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.w{width:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:19px;line-height:1.1;touch-action:manipulation}.w small{font-size:10px;opacity:.85}.w.on{background:var(--gold);color:var(--ink)}
+.read{min-width:60px;text-align:center;font-size:17px;font-weight:900;align-self:center}.read small{display:block;font-size:10px;opacity:.7;letter-spacing:.08em}
+#fire{background:var(--red);font-size:20px;padding:0 26px;min-height:54px;border-radius:30px;box-shadow:0 4px 0 #9c2a38}
+#menu,#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:2vh;text-align:center;padding:14px;background:rgba(27,20,48,.55);overflow:auto}
+#end{display:none}
+h1{font-size:clamp(46px,11vmin,108px);line-height:.95;font-weight:900;color:var(--gold);text-shadow:0 5px 0 var(--red),0 10px 0 var(--ink)}
+h2{font-size:clamp(30px,7vmin,60px);color:var(--gold)}
+p{font-size:clamp(13px,2.1vmin,17px);font-weight:700;max-width:620px;text-shadow:0 2px 6px rgba(0,0,0,.7)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.opt{background:rgba(27,20,48,.85);border:3px solid transparent;padding:6px 16px}.opt.on{border-color:var(--gold);color:var(--gold)}
+.big{font-size:21px;border-radius:40px;padding:14px 44px;background:var(--red);box-shadow:0 5px 0 #9c2a38}
+@media (max-height:520px){h1{font-size:40px}h2{font-size:28px}p{font-size:11.5px}#menu,#end{gap:6px}.big{font-size:17px;padding:9px 30px;min-height:38px}.opt{min-height:34px}button{min-height:36px;min-width:36px}.w{width:48px;font-size:16px}.w small{font-size:9px}#fire{min-height:42px;padding:0 16px;font-size:16px}.read{min-width:46px;font-size:14px}.grp{padding:4px}#ctl{gap:5px}#say{top:20%}}
+@media (max-height:520px) and (min-width:560px){button{min-width:32px}.w{width:40px}.w small{font-size:8px;white-space:nowrap;overflow:hidden;max-width:40px}.read{min-width:38px}#fire{padding:0 12px}#ctl{gap:4px;flex-wrap:nowrap;padding:0 4px}.grp{gap:3px;padding:3px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud">
+ <div class="pill team" id="t0"><span></span><div class="bar"><i style="background:var(--red)"></i></div></div>
+ <div class="pill" id="wind"></div>
+ <div class="pill team" id="t1"><span></span><div class="bar"><i style="background:var(--blue)"></i></div></div>
+ <div id="say"></div>
+ <div id="ctl">
+  <div class="grp" id="weap"></div>
+  <div class="grp"><button id="mL" aria-label="Move left">◀</button><div class="read"><small>STEPS</small><span id="fuel"></span></div><button id="mR" aria-label="Move right">▶</button></div>
+  <div class="grp"><button data-a="1" aria-label="Turn barrel left">↺</button><div class="read"><small>ANGLE</small><span id="ang"></span></div><button data-a="-1" aria-label="Turn barrel right">↻</button>
+   <button data-p="-1" aria-label="Less power">−</button><div class="read"><small>POWER</small><span id="pow"></span></div><button data-p="1" aria-label="More power">+</button></div>
+  <div class="grp"><button id="view" aria-label="See whole field">👁</button><button id="fire">FIRE</button></div>
+ </div>
+</div>
+<div id="menu">
+ <h1>CANNON<br>CREW</h1>
+ <p>Take turns lobbing shells. Read the wind, blow the ground from under them, and knock the other crew out. Drag back anywhere to aim, let go to fire.</p>
+ <div class="row" id="maps"></div><div class="row" id="modes"></div>
+ <button class="big" id="go">Battle</button>
+ <p style="font-size:12.5px;opacity:.85">Keys: ← → angle · ↑ ↓ power · A D move · 1–5 shell · Space fire · V whole field · M mute · Esc menu</p>
+</div>
+<div id="end"><h2 id="eTitle"></h2><p id="eSub"></p><div class="row"><button class="big" id="again">Play again</button><button class="big" id="back" style="background:var(--blue);box-shadow:none">Menu</button></div></div>
+<script type="module" src="./main.js"></script>
+</body></html>

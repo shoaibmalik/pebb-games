@@ -1,0 +1,44 @@
+{
+  "title": "River Dash",
+  "slug": "river-dash",
+  "description": "Race speedboats downriver. Dodge rocks and logs, grab fuel for boost and spin off the ramps.",
+  "category": "action-and-skill",
+  "tags": [
+    "racing",
+    "3d",
+    "boats"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "touch"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#10b7a5",
+  "howToPlay": [
+    "← → steer, ↑ throttle, ↓ brake, Space boost.",
+    "Pick up fuel cans to fill your boost.",
+    "In the air, hold ← or → to spin. Land straight after a full spin for extra speed.",
+    "Finish in the top 3 to open the next river."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}

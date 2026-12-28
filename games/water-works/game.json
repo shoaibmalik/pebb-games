@@ -1,0 +1,39 @@
+{
+  "title": "Water Works",
+  "slug": "water-works",
+  "description": "Turn the pipes so water from the well reaches every field and house, with no leaks. A new daily puzzle every day.",
+  "category": "puzzle-and-strategy",
+  "tags": [
+    "logic",
+    "puzzle",
+    "daily"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#3f9b4a",
+  "howToPlay": [
+    "Tap a pipe to turn it.",
+    "Connect every field, house and orchard to the well.",
+    "Leave no open pipe ends leaking water.",
+    "Hold a pipe to pin it once you are sure. Fewer turns earn more stars."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

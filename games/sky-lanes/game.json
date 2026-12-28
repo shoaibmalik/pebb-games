@@ -1,0 +1,38 @@
+{
+  "title": "Sky Lanes",
+  "slug": "sky-lanes",
+  "description": "Run a busy control tower. Draw flight paths so every plane lands on its own runway without a crash.",
+  "category": "puzzle-and-strategy",
+  "tags": [
+    "planning",
+    "drawing",
+    "timing"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#2f8fe8",
+  "howToPlay": [
+    "Drag from a plane to draw its path.",
+    "Finish on the runway of the same colour, coming in the way the arrows point.",
+    "Keep planes apart: each collision costs one of your three lives.",
+    "Slow motion (S) and pause (Space) help when the sky gets busy."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

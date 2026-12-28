@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>Farm Defender</title>
+<style>
+:root{--ink:#2a1c12;--cream:#fff4d8;--gold:#ffc53d;--red:#e5533d;--green:#3f9b4f;--wood:#6b4426}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#3c6b33;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:var(--cream);user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+#hud,#shop{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px;background:var(--wood);box-shadow:0 0 14px rgba(0,0,0,.35);flex:none;z-index:2;flex-wrap:wrap}
+#stage{flex:1;position:relative;min-height:0}canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.stat{background:rgba(0,0,0,.28);border-radius:12px;padding:5px 12px;font-weight:900;font-size:clamp(13px,2.4vmin,18px);white-space:nowrap}
+button{font-family:inherit;font-weight:900;border:0;cursor:pointer;color:var(--cream);background:#8d5c34;border-radius:12px;padding:7px 12px;font-size:clamp(12px,2.2vmin,16px)}
+button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.go{background:var(--green)}.hot{background:var(--red)}
+.tw{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:74px;padding:4px 6px;border:3px solid transparent}
+.tw canvas{width:40px;height:40px}.tw.on{border-color:var(--gold);background:#a8713f}.tw.poor{opacity:.5}.tw span{font-size:12px}.tw small{font-size:12px;color:var(--gold)}
+#info{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(42,28,18,.93);border-radius:16px;padding:10px 14px;display:none;gap:10px;align-items:center;font-weight:800;font-size:14px;white-space:nowrap;border:2px solid var(--gold);max-width:98%}
+#info.top{bottom:auto;top:10px}
+.screen{position:fixed;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:2vh;text-align:center;padding:14px;background:rgba(42,28,18,.72);overflow:auto}
+h1{font-size:clamp(40px,10vmin,96px);line-height:.95;font-weight:900;color:var(--gold);text-shadow:0 5px 0 var(--red),0 10px 0 var(--ink)}
+h2{font-size:clamp(28px,6vmin,56px);color:var(--gold);font-weight:900}
+p{font-size:clamp(13px,2.2vmin,18px);font-weight:700;max-width:640px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.map{padding:8px;border:3px solid transparent;min-width:150px}.map canvas{display:block;border-radius:8px;margin-bottom:5px;width:144px;height:90px}.map small{display:block;color:var(--gold);font-size:15px}
+.big{font-size:20px;border-radius:40px;padding:14px 40px}
+#rotate{position:absolute;left:8px;right:8px;top:8px;text-align:center;pointer-events:none;font-weight:800;text-shadow:0 2px 4px #000;display:none}
+@media (orientation:portrait) and (max-width:700px){#rotate{display:block}}
+@media (max-height:520px){#hud,#shop{padding:2px 6px;gap:5px}.tw canvas{width:26px;height:26px}.tw span{display:none}.tw{min-width:54px}h1{font-size:38px}p{font-size:12px}.screen{gap:7px}}
+@media (max-width:520px){.tw{min-width:58px}.tw span{font-size:10px}.stat{padding:4px 8px}}
+</style></head><body>
+<div id="app">
+  <div id="hud"><span class="stat" id="sLives"></span><span class="stat" id="sGold"></span><span class="stat" id="sWave"></span>
+    <button class="go" id="bWave">Start wave</button><button id="bDrum">🥁 Drum</button><button id="bSpeed">1×</button><button id="bPause">⏸</button><button id="bMenu">Menu</button></div>
+  <div id="stage"><canvas id="c"></canvas><div id="rotate">Turn your phone sideways for a bigger map</div><div id="info"></div></div>
+  <div id="shop"></div>
+</div>
+<div class="screen" id="menu" style="display:flex">
+  <h1>Farm Defender</h1>
+  <p>Raiders are coming for your crops. Place defenders beside the path, upgrade them, and beat the drum when things get desperate.</p>
+  <div class="row" id="maps"></div>
+  <p style="font-size:13px;opacity:.85">1–5 choose a defender · click to place · Space next wave · D drum · F speed · P pause · M mute</p>
+</div>
+<div class="screen" id="end"><h2 id="eTitle"></h2><p id="eText"></p><div class="row"><button class="big go" id="eNext">Play again</button><button class="big" id="eMenu">Farm map</button></div></div>
+<script type="module" src="./main.js"></script>
+</body></html>

@@ -1,0 +1,38 @@
+{
+  "title": "Truck Art Studio",
+  "slug": "truck-art-studio",
+  "description": "Paint and decorate a festival truck with patterns, motifs and signwriting, then take customer orders and drive it off.",
+  "category": "create-and-design",
+  "tags": [
+    "design",
+    "drawing",
+    "creative"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#d63aa0",
+  "howToPlay": [
+    "Pick a colour and border, then tap any part of the truck to paint it.",
+    "Add motifs and words. Drag them to move, and resize, turn or pair them.",
+    "Take customer orders: tick off every request, then hand over the keys.",
+    "Save your trucks to the garage, or take one for a road show."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

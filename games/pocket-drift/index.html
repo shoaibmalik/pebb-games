@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>Pocket Drift</title>
+<style>
+:root{--ink:#1c1830;--cream:#fff5df;--red:#ef4444;--gold:#ffc23d;--teal:#0ea593}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#1c1830;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:var(--cream);user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:2vh;text-align:center;padding:14px;background:rgba(28,24,48,.66);overflow:auto}
+h1{font-size:clamp(40px,10vmin,96px);line-height:.95;font-weight:900;font-style:italic;color:var(--gold);text-shadow:4px 4px 0 var(--red),8px 8px 0 var(--ink)}
+h2{font-size:clamp(28px,6vmin,56px);color:var(--gold);font-weight:900}
+p{font-size:clamp(13px,2.2vmin,18px);font-weight:700;max-width:620px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+button{font-family:inherit;font-weight:900;border:0;cursor:pointer;color:var(--cream)}
+.card{background:rgba(255,255,255,.08);border:3px solid transparent;border-radius:16px;padding:8px;font-size:13px;min-width:96px}
+.card.on{border-color:var(--gold);background:rgba(255,194,61,.16)}
+.card canvas{display:block;margin:0 auto 4px}.card small{display:block;opacity:.75;font-weight:700}
+.big{font-size:20px;border-radius:40px;padding:14px 40px;background:var(--red);box-shadow:0 5px 0 #9f1f2a}.big:active{transform:translateY(3px);box-shadow:0 2px 0 #9f1f2a}
+.alt{background:var(--teal);box-shadow:0 5px 0 #08685c}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+table{border-collapse:collapse;font-weight:800;font-size:clamp(14px,2.4vmin,19px)}td{padding:4px 14px;text-align:left}tr.me{color:var(--gold)}
+.pad{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));display:none;gap:10px}
+.pad b{width:76px;height:76px;border-radius:50%;background:rgba(28,24,48,.6);border:3px solid rgba(255,245,223,.6);display:grid;place-items:center;font-size:24px;touch-action:none}
+#pl{left:12px}#pr{right:12px}#pr b.d{background:rgba(239,68,68,.8);font-size:16px;width:90px;height:90px}
+@media (max-width:420px){.pad b{width:64px;height:64px}#pr b.d{width:78px;height:78px}}
+@media (max-height:560px){h1{font-size:36px}h2{font-size:26px}p{font-size:12px}.card canvas{width:40px;height:30px}.big{font-size:16px;padding:9px 26px}.screen{gap:7px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="pad" id="pl"><b data-k="left">◀</b><b data-k="right">▶</b></div>
+<div class="pad" id="pr"><b data-k="brake">▼</b><b class="d" data-k="drift">DRIFT</b></div>
+<div class="screen" id="menu" style="display:flex">
+  <h1>POCKET DRIFT</h1>
+  <p>Hold DRIFT while turning to charge sparks. Let go for a boost. The longer the drift, the bigger the boost.</p>
+  <div class="row" id="tracks"></div><div class="row" id="cars"></div>
+  <div class="row"><button class="big" id="race">Race</button><button class="big alt" id="cup">3-track cup</button></div>
+  <p style="opacity:.8;font-size:13px">↑ gas · ↓ brake · ← → steer · Space drift · M mute · P pause · Esc menu<br>On phones the gas is automatic.</p>
+</div>
+<div class="screen" id="results"><h2 id="rtitle"></h2><table id="rtable"></table><p id="rnote"></p><div class="row"><button class="big" id="next">Next</button><button class="big alt" id="back">Menu</button></div></div>
+<script type="module" src="./main.js"></script>
+</body></html>

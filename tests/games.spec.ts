@@ -248,3 +248,26 @@ test('Kite Fight: flying into a rival cuts a kite, no errors', async ({ page }) 
   expect(s.cuts).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
+
+// One smoke test per 12+ game: it loads, starts from its own menu, keeps running, and throws no errors.
+const older: [slug: string, start: string, running: string][] = [
+  ['truck-art-studio', '#bOrders', '(()=>{const t=window.__ta;return t&&t.s.D.paint.cargo})()'],
+  ['sky-lanes', '#go', 'window.__sl.s.state==="run"'],
+  ['water-works', '#daily', 'window.__ww.s.state==="play"'],
+  ['rooftop-runner', '#go', 'window.__rr.s.state==="run"&&window.__rr.s.dist>5'],
+  ['cannon-crew', '#go', 'window.__cc.s.crews.length===6'],
+  ['river-dash', '#go', 'window.__rd.s.state==="race"'],
+  ['farm-defender', '#maps button', 'window.__fd.s.state==="play"'],
+  ['pocket-drift', '#race', 'window.__pd.s.state==="race"'],
+];
+for (const [slug, start, running] of older) {
+  test(`${slug}: starts and runs with no errors`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`/play/${slug}/`);
+    await page.locator(start).first().click();
+    await page.waitForFunction(running, null, { timeout: 15_000 });
+    await page.waitForTimeout(1500);
+    expect(errors).toEqual([]);
+  });
+}

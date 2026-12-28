@@ -46,3 +46,15 @@ test('12+ game: Play opens it straight away (no camera step), its page has no ca
   await expect(page.locator('iframe')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('12+ game with its own menu: first Esc goes back to that menu, second Esc closes the game', async ({ page }) => {
+  await page.goto('/games/sky-lanes/');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const frame = page.frameLocator('iframe[title="Sky Lanes game"]');
+  await frame.getByRole('button', { name: 'Open the tower' }).click();
+  await frame.locator('body').press('Escape');
+  await expect(frame.getByRole('button', { name: 'Open the tower' })).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await frame.locator('body').press('Escape');
+  await expect(page.locator('iframe')).toHaveCount(0);
+});

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>Truck Art Studio</title>
+<style>
+:root{--ink:#24123a;--cream:#fff4da;--gold:#ffc53d;--red:#e63946;--teal:#119d8f;--panel:#31194d}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:var(--cream);user-select:none;-webkit-user-select:none}
+button{font-family:inherit;font-weight:900;border:2px solid transparent;cursor:pointer;color:var(--cream);background:rgba(255,244,218,.12);border-radius:11px;min-height:38px;padding:4px 11px;font-size:13.5px}
+button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}button.on{border-color:var(--gold);background:rgba(255,197,61,.22)}
+#app{display:flex;height:100%}
+#stage{flex:1;min-width:0;position:relative;display:flex;flex-direction:column}
+#top{display:flex;gap:6px;padding:8px;flex-wrap:wrap;align-items:center}#top b{margin-right:auto;font-size:clamp(15px,3vmin,22px);color:var(--gold)}
+#view{flex:1;min-height:0;position:relative}#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#order{padding:0 10px 6px;font-size:13px;font-weight:800;display:none}#order span{display:inline-block;margin:2px 4px 2px 0;background:rgba(255,244,218,.12);border-radius:20px;padding:3px 10px}#order span.ok{background:var(--teal)}
+#order button{background:var(--red);min-height:30px}
+#side{width:340px;background:var(--panel);display:flex;flex-direction:column;min-height:0}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 8px 4px}
+#body{flex:1;overflow:auto;padding:6px 10px 14px;overscroll-behavior:contain}
+h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.7;margin:10px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px}.grid button{padding:2px;aspect-ratio:1}.grid canvas{width:100%;height:100%;display:block}
+.sw{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.sw button{min-height:32px;padding:0;border:3px solid rgba(255,255,255,.15)}.sw button.on{border-color:#fff;transform:scale(1.12)}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+input{width:100%;font:800 15px inherit;font-family:inherit;padding:9px 11px;border-radius:10px;border:0;background:var(--cream);color:var(--ink);user-select:text;-webkit-user-select:text}
+p.tip{font-size:12.5px;font-weight:700;opacity:.8;margin-top:8px;line-height:1.35}
+.over{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;text-align:center;padding:14px;background:rgba(20,8,34,.88);overflow:auto;z-index:5}
+.over h2{color:var(--gold);font-size:clamp(24px,6vmin,44px)}.over img{max-width:min(900px,96vw);max-height:62vh;border-radius:14px}
+#list{display:flex;flex-direction:column;gap:8px;width:min(520px,100%)}#list button{text-align:left;padding:10px 14px;font-size:15px}#list small{display:block;font-weight:700;opacity:.8}
+#gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;width:min(900px,100%)}#gallery figure{background:var(--panel);border-radius:14px;padding:8px}#gallery img{width:100%;border-radius:8px}
+#show{position:fixed;inset:0;display:none;z-index:6}#show canvas{width:100%;height:100%;display:block}#show .row{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));justify-content:center}#show button{background:rgba(36,18,58,.85);font-size:16px;padding:8px 20px}
+@media (max-aspect-ratio:1/1){#app{flex-direction:column}#stage{flex:0 0 auto}#view{flex:0 0 58vw;height:58vw}#side{width:100%;flex:1}}
+@media (max-height:520px) and (min-aspect-ratio:1/1){#side{width:270px}#top{padding:5px}button{min-height:32px;font-size:12px;padding:2px 8px}.sw{grid-template-columns:repeat(6,1fr)}}
+</style></head><body>
+<div id="app">
+ <div id="stage">
+  <div id="top"><b>Truck Art Studio</b><button id="bOrders">📋 Orders</button><button id="bUndo">↶ Undo</button><button id="bShow">🚚 Road show</button><button id="bSave">💾 Save</button><button id="bGal">🖼 Garage</button></div>
+  <div id="order"></div>
+  <div id="view"><canvas id="c"></canvas></div>
+ </div>
+ <div id="side"><div id="tabs"></div><div id="body"></div></div>
+</div>
+<div class="over" id="orders"><h2>Customer orders</h2><p id="purse"></p><div id="list"></div><div class="row"><button id="free">Free studio</button></div></div>
+<div class="over" id="paid"><h2 id="pTitle"></h2><img id="pImg" alt="The finished truck"><p id="pText"></p><div class="row"><button id="pShow">🚚 Drive it off</button><button id="pNext">Next order</button></div></div>
+<div class="over" id="saved"><h2>Saved to your garage</h2><img id="sImg" alt="Your truck"><p class="tip">To keep the picture, press Download, or long-press the image on a phone.</p><div class="row"><a id="dl" download="my-truck.png"><button>⬇ Download</button></a><button data-close>Back to the studio</button></div></div>
+<div class="over" id="garage"><h2>Your garage</h2><div id="gallery"></div><button data-close>Close</button></div>
+<div id="show"><canvas id="sc"></canvas><div class="row"><button id="horn">📯 Horn</button><button id="speed">⏩ Faster</button><button id="night">🌙 Night</button><button id="stop">✖ Back</button></div></div>
+<script type="module" src="./main.js"></script>
+</body></html>

@@ -7,11 +7,11 @@ let W=1200,H=720,S=1,DPR=1,bg,roofs;
 
 /* ---------- kite designs ---------- */
 const DESIGNS=[
- {name:'Gulabi',cost:0,c:['#ff4f8b','#ffd23d'],p:'split'},
- {name:'Sabz',cost:150,c:['#12a66a','#fff3dc'],p:'quarters'},
- {name:'Tiranga',cost:350,c:['#2f6fe0','#ffffff'],p:'stripes'},
- {name:'Raat',cost:600,c:['#2b1a55','#ffc23d'],p:'moon'},
- {name:'Shahi',cost:1000,c:['#c8102e','#ffcf4d'],p:'sun'}];
+ {name:'Rose',cost:0,c:['#ff4f8b','#ffd23d'],p:'split'},
+ {name:'Meadow',cost:150,c:['#12a66a','#fff3dc'],p:'quarters'},
+ {name:'Sky',cost:350,c:['#2f6fe0','#ffffff'],p:'stripes'},
+ {name:'Midnight',cost:600,c:['#2b1a55','#ffc23d'],p:'moon'},
+ {name:'Royal',cost:1000,c:['#c8102e','#ffcf4d'],p:'sun'}];
 function paintKite(x,d,s){        // diamond patang, centred on 0,0
   const path=()=>{x.beginPath();x.moveTo(0,-s*1.1);x.quadraticCurveTo(s*.55,-s*.6,s,0);x.lineTo(0,s);x.lineTo(-s,0);x.quadraticCurveTo(-s*.55,-s*.6,0,-s*1.1);x.closePath()};
   x.save();path();x.fillStyle=d.c[0];x.fill();x.clip();x.fillStyle=d.c[1];
@@ -67,11 +67,11 @@ let state='menu',paused=false,T=0,wind=30,windTo=30,windT=0,me,rivals=[],driftin
 try{const s=JSON.parse(localStorage.getItem('kitefight')||'{}');coins=s.coins|0;owned=s.owned||[0];design=s.design|0;best=s.best|0}catch(e){}
 function save(){try{localStorage.setItem('kitefight',JSON.stringify({coins,owned,design,best}))}catch(e){}}
 const RIVALS=[
- {name:'Chotu',d:{c:['#ffb020','#2f6fe0'],p:'quarters'},skill:.2,aggro:.3,speed:.75,shirt:'#2f6fe0'},
- {name:'Billo',d:{c:['#9c4fd6','#ffd23d'],p:'stripes'},skill:.45,aggro:.55,speed:.9,shirt:'#c2408a'},
- {name:'Pehlwan',d:{c:['#e8424a','#24103a'],p:'split'},skill:.35,aggro:.95,speed:.85,shirt:'#b3362f',fav:'pull'},
- {name:'Guddi',d:{c:['#16b3a0','#fff3dc'],p:'moon'},skill:.65,aggro:.6,speed:1.05,shirt:'#0e8c7c'},
- {name:'Ustad Karim',d:{c:['#f4f1ea','#c8102e'],p:'sun'},skill:.85,aggro:.75,speed:1,shirt:'#e8e2d4'}];
+ {name:'Tommy',d:{c:['#ffb020','#2f6fe0'],p:'quarters'},skill:.2,aggro:.3,speed:.75,shirt:'#2f6fe0'},
+ {name:'Mia',d:{c:['#9c4fd6','#ffd23d'],p:'stripes'},skill:.45,aggro:.55,speed:.9,shirt:'#c2408a'},
+ {name:'Big Bruno',d:{c:['#e8424a','#24103a'],p:'split'},skill:.35,aggro:.95,speed:.85,shirt:'#b3362f',fav:'pull'},
+ {name:'Aiko',d:{c:['#16b3a0','#fff3dc'],p:'moon'},skill:.65,aggro:.6,speed:1.05,shirt:'#0e8c7c'},
+ {name:'Master Karim',d:{c:['#f4f1ea','#c8102e'],p:'sun'},skill:.85,aggro:.75,speed:1,shirt:'#e8e2d4'}];
 const MULT={pull:{steady:2.3,pull:1,loose:.45},steady:{loose:1.9,steady:1,pull:.55},loose:{pull:2.3,loose:.8,steady:.5}};
 const MCOL={pull:'#ff6b72',steady:'#ffd23d',loose:'#4fe8cf'};
 function kite(ax,ay,x,y,d){return{ax,ay,x,y,vx:0,vy:0,d,hp:100,mode:'steady',tail:Array.from({length:14},()=>({x,y})),ang:0,safe:2.2,touch:null}}
@@ -104,7 +104,7 @@ function fly(k,tx,ty,speed,dt){
 function tail(k,dt){const s=30;let px=k.x-Math.sin(k.ang)*s*1.3,py=k.y+Math.cos(k.ang)*s*1.3;k.tail[0].x=px;k.tail[0].y=py;
   for(let i=1;i<k.tail.length;i++){const p=k.tail[i],q=k.tail[i-1];p.x+=(wind*1.5+Math.sin(T*9-i*.8)*26)*dt;p.y+=60*dt;const dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||1;if(d>8){p.x=q.x+dx/d*8;p.y=q.y+dy/d*8}}}
 function release(k){drifting.push({x:k.x,y:k.y,vx:wind*2+rnd(-30,30),vy:-20,ang:k.ang,d:k.d,tail:k.tail,t:0,rival:k!==me})}
-function cutRival(r){rivals.splice(rivals.indexOf(r),1);release(r);cuts++;combo++;const prize=40+Math.round(r.info.skill*60)+(combo-1)*15;earn(prize);say('BO KATA!','#ffc23d',92);parts.push({txt:`+${prize}`+(combo>1?`  streak ×${combo}`:''),x:r.x,y:r.y,vx:0,vy:-50,t:1.3});sparks(r.x,r.y,'#ffd23d',40,340);sfx.snap();sfx.cheer();
+function cutRival(r){rivals.splice(rivals.indexOf(r),1);release(r);cuts++;combo++;const prize=40+Math.round(r.info.skill*60)+(combo-1)*15;earn(prize);say('CUT LOOSE!','#ffc23d',92);parts.push({txt:`+${prize}`+(combo>1?`  streak ×${combo}`:''),x:r.x,y:r.y,vx:0,vy:-50,t:1.3});sparks(r.x,r.y,'#ffd23d',40,340);sfx.snap();sfx.cheer();
   const nl=1+(cuts/2|0);if(nl>level){level=nl;setTimeout(()=>state==='play'&&say('Level '+level,'#7ff0dc'),1300)}spawnT=1.6}
 function cutMe(){release(me);me.gone=true;lives--;combo=0;shake=1;say(lives?'Your string is cut!':'Cut!','#ff8a90');sparks(me.x,me.y,'#ff6b72',30);sfx.snap();sfx.lose();respawn=2}
 

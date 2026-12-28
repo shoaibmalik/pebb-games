@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>Water Works</title>
+<style>
+:root{--ink:#2a1d14;--cream:#fff7e3;--gold:#ffc53d;--blue:#2fa8e8;--green:#3f9b4a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:var(--cream);user-select:none;-webkit-user-select:none}
+body{background:linear-gradient(180deg,#7cc7ee 0,#cfeaf2 30%,#e3c48a 30.5%,#b98a55 100%)}
+button{font-family:inherit;font-weight:900;border:0;cursor:pointer;color:var(--cream);background:rgba(42,29,20,.85);border-radius:13px;min-height:42px;padding:6px 14px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 12px 30px;overflow:auto;text-align:center}
+h1{font-size:clamp(42px,10vmin,92px);line-height:.95;font-weight:900;color:var(--gold);text-shadow:0 4px 0 #1769a8,0 9px 0 var(--ink);margin-top:2vh}
+p{font-weight:800;font-size:clamp(13px,2.2vmin,16px);color:var(--ink);max-width:560px}
+.chap{background:rgba(255,247,227,.93);color:var(--ink);border-radius:18px;padding:10px 12px;width:min(560px,100%)}.chap b{display:block;font-size:17px}.chap small{font-weight:700;opacity:.75}
+.lv{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}.lv button{padding:4px 0;min-height:48px;font-size:17px;line-height:1.1}.lv button i{display:block;font-style:normal;font-size:10px;color:var(--gold)}
+#daily{background:var(--blue);font-size:17px;padding:11px 30px;border-radius:30px;box-shadow:0 4px 0 #1769a8}
+#play{position:fixed;inset:0;display:none;flex-direction:column}
+.bar{display:flex;gap:6px;align-items:center;justify-content:center;padding:8px;flex-wrap:wrap}
+.stat{background:rgba(255,247,227,.94);color:var(--ink);border-radius:13px;padding:4px 12px;font-weight:900;font-size:16px;text-align:center;min-width:70px}.stat small{display:block;font-size:10px;opacity:.65;letter-spacing:.08em}
+#wrap{flex:1;min-height:0;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#tip{min-height:19px;text-align:center;font-weight:800;font-size:13px;color:var(--ink);padding:0 10px}
+#done{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:none;background:rgba(255,247,227,.97);color:var(--ink);border-radius:22px;padding:14px 20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35);width:min(400px,94vw)}
+#done h2{font-size:26px}#stars{font-size:40px;color:#f0a81e;letter-spacing:4px}#done .bar{padding:8px 0 0}
+@media (max-height:520px){#play{flex-direction:row;flex-wrap:wrap;align-content:stretch}#play .bar{flex-direction:column;width:104px;height:100%;flex-wrap:nowrap;gap:5px}#wrap{height:100%}#tip{display:none}.stat{font-size:14px}button{min-height:36px}h1{font-size:36px}}
+</style></head><body>
+<div class="screen" id="menu">
+ <h1>WATER<br>WORKS</h1>
+ <p>The village is dry. Turn the pipes so water from the well reaches every field and house, with no open ends left leaking.</p>
+ <button id="daily"></button>
+ <div id="chapters" style="display:contents"></div>
+ <p style="font-size:12.5px">Tap: turn a pipe · Hold (or right-click): pin it once you are sure · Keys: arrows, Enter, P pin, Z undo, H hint, M mute, Esc menu</p>
+</div>
+<div id="play">
+ <div class="bar"><button id="home" aria-label="Menu">☰</button><div class="stat"><small id="lname">LEVEL</small><span id="wet"></span></div><div class="stat"><small>TURNS</small><span id="turns"></span></div><div class="stat" id="clockbox"><small id="clabel">TIME</small><span id="clock"></span></div><button id="undo">↶ Undo</button><button id="hint">💡 Hint</button><button id="reset">⟲ Restart</button></div>
+ <div id="tip"></div>
+ <div id="wrap"><canvas id="c"></canvas></div>
+</div>
+<div id="done"><h2 id="dt"></h2><div id="stars"></div><p id="ds" style="margin:0 auto"></p><div class="bar"><button id="again">Replay</button><button id="next" style="background:var(--green)">Next level ▶</button></div></div>
+<script type="module" src="./main.js"></script>
+</body></html>
