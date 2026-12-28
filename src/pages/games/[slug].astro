@@ -1,0 +1,211 @@
+---
+import Base from '../../layouts/Base.astro';
+import Player from '../../components/Player.astro';
+import GestureArt from '../../components/GestureArt.astro';
+import GameRow from '../../components/GameRow.astro';
+import GameTile from '../../components/GameTile.astro';
+import Icon from '../../components/Icon.astro';
+import { getLiveGames, categoryOf, controlLabel, popularOrder, type Game } from '../../lib/games';
+
+export async function getStaticPaths() {
+  const games = await getLiveGames();
+  return games.map((game) => ({ params: { slug: game.slug }, props: { game, all: games } }));
+}
+interface Props { game: Game; all: Game[] }
+const { game, all } = Astro.props;
+const cat = categoryOf(game.category);
+const more = popularOrder(all.filter((g) => g.slug !== game.slug));
+const gestureWords = {
+  touch: 'Reach out and touch',
+  wave: 'Wave your hand',
+  step: 'Step side to side',
+  wings: 'Arms out and lean',
+  reach: 'Reach up, then down',
+  jump: 'Jump!',
+} as const;
+const controlHelp: Record<string, string> = {
+  camera: 'Move in front of the camera',
+  mouse: 'Move and click the mouse',
+  touch: 'Tap and drag on the screen',
+  keyboard: 'Arrow keys or a TV remote',
+};
+const faq = [
+  { q: 'Is my child being recorded?', a: 'No. The camera picture is processed inside your browser to find arm and body positions. It is never recorded, stored or uploaded.' },
+  { q: 'What if we have no camera?', a: 'Choose “Play with mouse or touch”. Every game can be played by tapping or with a mouse.' },
+  { q: 'How long should we play?', a: 'Each game takes about five minutes and ends on its own. We suggest 10–15 minutes in total, with a grown-up nearby.' },
+  { q: 'Which devices work?', a: 'A laptop, tablet or phone with a recent Chrome, Edge, Safari or Firefox. A laptop or TV-sized screen with a webcam works best.' },
+];
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'VideoGame',
+  name: game.title,
+  description: game.description,
+  url: new URL(`/games/${game.slug}/`, Astro.site).href,
+  image: new URL(game.thumb.src, Astro.site).href,
+  genre: cat.title,
+  keywords: game.tags.join(', '),
+  audience: { '@type': 'PeopleAudience', suggestedMinAge: game.ages.min, suggestedMaxAge: game.ages.max },
+  playMode: 'SinglePlayer',
+  gamePlatform: 'Web browser',
+  applicationCategory: 'Game',
+  isAccessibleForFree: true,
+  inLanguage: 'en',
+};
+---
+<Base title={game.title} description={game.description} current={game.category} ogImage={game.thumb.src}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="/">Games</a></li>
+      <li><a href={`/category/${cat.slug}/`}>{cat.title}</a></li>
+      <li><span aria-current="page">{game.title}</span></li>
+    </ol>
+  </nav>
+
+  <div class="layout">
+    <div class="main">
+      <Player game={game} category={cat} />
+    </div>
+    <aside class="next" aria-labelledby="next-h">
+      <h2 id="next-h">Play next</h2>
+      <ul role="list">
+        {more.slice(0, 5).map((g) => <li><GameTile game={g} variant="list" /></li>)}
+      </ul>
+    </aside>
+  </div>
+
+  <div class="details">
+    <section class="panel about" aria-labelledby="about-h" style={`--tile:${game.colour}`}>
+      <h2 id="about-h">About {game.title}</h2>
+      <p class="lede">{game.description}</p>
+      <div class="how">
+        <div class="art">
+          <GestureArt gesture={game.gesture} colour={game.colour} label={`Picture: ${gestureWords[game.gesture]}`} />
+          <p class="move">{gestureWords[game.gesture]}</p>
+        </div>
+        <div>
+          <h3>How to play</h3>
+          <ol class="steps">{game.howToPlay.map((s) => <li>{s}</li>)}</ol>
+        </div>
+      </div>
+      <h3>Controls</h3>
+      <ul class="controls" role="list">
+        {game.controls.map((c) => <li><strong>{controlLabel[c]}</strong><span>{controlHelp[c]}</span></li>)}
+      </ul>
+      <ul class="tags" role="list" aria-label="Tags">
+        {game.tags.map((t) => <li><a href={`/search/?q=${encodeURIComponent(t)}`}><Icon name="tag" />{t}</a></li>)}
+      </ul>
+    </section>
+
+    <section class="panel tips" aria-labelledby="tips-h">
+      <h2 id="tips-h">Camera tips for grown-ups</h2>
+      <ul role="list" class="tiplist">
+        <li><Icon name="ruler" /><span>Stand your child about <strong>2 metres (6 feet)</strong> from the camera.</span></li>
+        <li><Icon name="light" /><span>Play in <strong>good light</strong>, with the light in front of your child, not behind.</span></li>
+        <li><Icon name="people" /><span>Make sure the camera can see the <strong>head, arms and body</strong>.</span></li>
+        <li><Icon name="clock" /><span>Sit nearby and keep play to <strong>10–15 minutes</strong>.</span></li>
+      </ul>
+
+      <h2 class="faq-h">Questions from grown-ups</h2>
+      <div class="faq">
+        {faq.map((f) => (
+          <details>
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))}
+        <details>
+          <summary>Credits for this game</summary>
+          <ul role="list" class="credits">
+            {game.credits.map((c) => <li><strong>{c.what}:</strong> {c.who}. {c.source}. <em>{c.licence}</em></li>)}
+          </ul>
+        </details>
+      </div>
+    </section>
+  </div>
+
+  <GameRow title="More games to play" icon="sparkle" games={more} moreHref={`/category/${cat.slug}/`} moreLabel={`All ${cat.short}`} />
+</Base>
+
+<style>
+  .crumbs ol {
+    display: flex; flex-wrap: wrap; gap: var(--s-1); list-style: none; margin: 0 0 var(--s-3); padding: 0;
+    font-size: var(--fs-sm); color: var(--c-ink-2); font-weight: var(--fw-bold);
+    li + li::before { content: "›"; margin-inline-end: var(--s-1); opacity: .6; }
+    a { text-underline-offset: 3px; text-decoration-color: var(--c-line); &:hover { color: var(--c-ink); } }
+  }
+
+  .layout { display: grid; gap: var(--s-5); }
+  @media (min-width: 80rem) {
+    .layout { grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; }
+  }
+  .next {
+    h2 { font-size: var(--fs-md); margin-block-end: var(--s-2); }
+    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+  }
+  @media (max-width: 79.99rem) { .next { display: none; } }
+
+  .details { display: grid; gap: var(--s-4); margin-block-start: var(--s-5); }
+  @media (min-width: 56rem) { .details { grid-template-columns: 1.3fr 1fr; align-items: start; } }
+  .panel {
+    padding: var(--s-5); border-radius: var(--r-xl); background: var(--c-surface); box-shadow: var(--shadow-1);
+    h2 { font-size: var(--fs-lg); }
+    h3 { font-size: var(--fs-md); margin-block: var(--s-5) var(--s-3); }
+  }
+  .lede { margin-block-start: var(--s-2); font-size: var(--fs-lg); color: var(--c-ink-2); }
+
+  .how { display: grid; gap: var(--s-4); align-items: center; margin-block-start: var(--s-4); }
+  .how h3 { margin-block-start: 0; }
+  @media (min-width: 36rem) { .how { grid-template-columns: minmax(9rem, 13rem) 1fr; } }
+  .how .art {
+    inline-size: 100%; max-inline-size: 14rem; justify-self: center;
+    display: grid; gap: var(--s-2); justify-items: center;
+    padding: var(--s-3); border-radius: var(--r-lg);
+    background: color-mix(in srgb, var(--tile) 14%, var(--c-surface));
+  }
+  .move { font-weight: var(--fw-black); font-size: var(--fs-sm); text-align: center; }
+  .steps {
+    counter-reset: step; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3);
+    li {
+      counter-increment: step; display: grid; grid-template-columns: 2rem 1fr; gap: var(--s-3); align-items: center;
+      &::before {
+        content: counter(step);
+        display: grid; place-items: center; inline-size: 2rem; block-size: 2rem; border-radius: var(--r-pill);
+        background: var(--tile); color: #231c2c; font-weight: var(--fw-black); font-size: 1.2rem;
+      }
+    }
+  }
+  .controls {
+    list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    li { display: grid; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); background: var(--c-surface-2); }
+    span { font-size: var(--fs-xs); color: var(--c-ink-2); }
+  }
+  .tags {
+    list-style: none; margin: var(--s-5) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2);
+    a {
+      display: inline-flex; align-items: center; gap: var(--s-1); min-block-size: 2.25rem; padding-inline: var(--s-3);
+      border-radius: var(--r-pill); background: var(--c-surface-2); text-decoration: none;
+      font-weight: var(--fw-bold); font-size: var(--fs-sm); text-transform: capitalize;
+      &:hover { background: var(--c-line); }
+      :global(svg) { inline-size: 1rem; block-size: 1rem; color: var(--c-ink-2); }
+    }
+  }
+
+  .tiplist { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-3); }
+  .tiplist li {
+    display: grid; grid-template-columns: 1.5rem 1fr; gap: var(--s-3); align-items: start;
+    color: var(--c-ink-2); font-size: var(--fs-sm);
+    :global(svg) { inline-size: 1.5rem; block-size: 1.5rem; color: var(--c-accent); }
+    strong { color: var(--c-ink); }
+  }
+  .faq-h { margin-block-start: var(--s-6); }
+  .faq { margin-block-start: var(--s-2); }
+  .faq details { border-block-end: 1px solid var(--c-line); }
+  .faq summary {
+    cursor: pointer; padding: var(--s-3) 0; font-weight: var(--fw-bold); border-radius: var(--r-sm);
+    list-style-position: outside;
+  }
+  .faq details p, .credits { padding-block-end: var(--s-3); color: var(--c-ink-2); font-size: var(--fs-sm); }
+  .credits { list-style: none; margin: 0; padding-inline: 0; display: grid; gap: var(--s-2); font-size: var(--fs-xs); }
+</style>

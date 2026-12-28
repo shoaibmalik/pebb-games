@@ -1,0 +1,46 @@
+{
+  "title": "Puddle Jumping",
+  "slug": "puddle-jumping",
+  "description": "Jump to make a big splash in the colourful puddles.",
+  "category": "kids-move-and-learn",
+  "tags": [
+    "colours",
+    "jumping",
+    "energy"
+  ],
+  "ages": {
+    "min": 2,
+    "max": 5
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-27",
+  "colour": "#ff9f1c",
+  "gesture": "jump",
+  "howToPlay": [
+    "Clear some space around you.",
+    "Jump up and land to make a splash!",
+    "Make eight splashes."
+  ],
+  "credits": [
+    {
+      "what": "Narrator voice",
+      "who": "AI-generated (Google Gemini)",
+      "source": "Generated for Pebblish Games",
+      "licence": "Owner to confirm Google terms allow public use"
+    },
+    {
+      "what": "Placeholder artwork",
+      "who": "Pebblish Games",
+      "source": "Original",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

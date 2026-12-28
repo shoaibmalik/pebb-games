@@ -1,0 +1,33 @@
+import { test, expect } from '@playwright/test';
+
+test('home lists the six games and links to a game page', async ({ page }) => {
+  await page.goto('/');
+  for (const t of ['Bubble Pop', 'Animal Wake-Up', 'Fruit Basket', 'Airplane Ride', 'Apple Picking', 'Puddle Jumping']) {
+    await expect(page.locator('#new').getByRole('heading', { name: t })).toHaveCount(1);
+  }
+  await page.locator('#new').getByRole('link', { name: /Bubble Pop/ }).click();
+  await expect(page).toHaveURL(/\/games\/bubble-pop\/$/);
+});
+
+for (const [label, mode] of [['mouse or touch', 'pointer'], ['camera', 'camera']] as const) {
+  test(`game page: Play → ${label} loads the game in the player; Stop removes it`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('/games/bubble-pop/');
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'This game uses your camera' })).toBeVisible();
+    await page.getByRole('button', { name: mode === 'camera' ? 'Turn on camera and play' : 'Play with mouse or touch' }).click();
+    const frame = page.frameLocator('iframe[title="Bubble Pop game"]');
+    await expect(frame.locator('canvas')).toBeVisible({ timeout: 60_000 });
+    const iframe = page.frames().find((f) => f.url().includes('/play/bubble-pop/'))!;
+    await iframe.waitForFunction(() => (window as any).__pebblish?.state === 'play', null, { timeout: 60_000 });
+    expect(iframe.url()).toContain(`mode=${mode}`);
+    // Recently played is remembered on this device
+    expect(await page.evaluate(() => localStorage.getItem('pebblish:recent'))).toContain('bubble-pop');
+    // Esc inside the game asks the portal to stop it
+    await page.frameLocator('iframe').locator('body').press('Escape');
+    await expect(page.locator('iframe')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}

@@ -1,0 +1,327 @@
+---
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import Icon from '../components/Icon.astro';
+import { getLiveGames, activeCategories } from '../lib/games';
+
+interface Props {
+  title: string;
+  description: string;
+  /** which nav item is current: 'home' | 'recent' | 'new' | 'popular' | a category slug */
+  current?: string;
+  ogImage?: string;
+  query?: string;
+}
+const { title, description, current, ogImage, query = '' } = Astro.props;
+const fullTitle = title === 'Pebblish Games' ? title : `${title} · Pebblish Games`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const cats = activeCategories(await getLiveGames());
+const nav = [
+  { key: 'home', href: '/', label: 'Home', icon: 'home' as const },
+  { key: 'recent', href: '/#recent', label: 'Recently played', short: 'Recent', icon: 'history' as const },
+  { key: 'new', href: '/#new', label: 'New games', short: 'New', icon: 'sparkle' as const },
+  { key: 'popular', href: '/#popular', label: 'Popular', icon: 'heart' as const },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      try {
+        document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('color-scheme') ?? 'light dark';
+        if (localStorage.getItem('pebblish:rail') === 'collapsed') document.documentElement.dataset.rail = 'collapsed';
+      } catch {}
+    </script>
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#16162b" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Pebblish Games" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    {ogImage && <meta property="og:image" content={new URL(ogImage, Astro.site)} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="shell">
+      <header class="topbar">
+        <button class="rail-toggle" type="button" aria-controls="sidebar" aria-expanded="true" data-rail-toggle>
+          <Icon name="menu" /><span class="visually-hidden">Show menu labels</span>
+        </button>
+        <Logo />
+        <form class="search" role="search" action="/search/" method="get">
+          <label for="q" class="visually-hidden">Search games</label>
+          <Icon name="search" />
+          <input id="q" name="q" type="search" placeholder="Search games" value={query} autocomplete="off" enterkeyhint="search" />
+        </form>
+        <a class="grownups" href="/about/"><Icon name="people" /><span>For grown-ups</span></a>
+      </header>
+
+      <nav class="sidebar" id="sidebar" aria-label="Browse">
+        <ul>
+          {nav.map((n) => (
+            <li>
+              <a href={n.href} aria-current={current === n.key ? 'page' : undefined} data-nav={n.key}>
+                <Icon name={n.icon} />
+                <span class="label long">{n.label}</span>
+                {n.short && <span class="label short">{n.short}</span>}
+              </a>
+            </li>
+          ))}
+          <li class="group" aria-hidden="true">Categories</li>
+          {cats.map((c) => (
+            <li>
+              <a href={`/category/${c.slug}/`} aria-current={current === c.slug ? 'page' : undefined} style={`--dot:${c.colour}`}>
+                <Icon name="shapes" />
+                <span class="label long">{c.title}</span><span class="label short">{c.short}</span>
+                <span class="count">{c.count}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p class="promise">
+          <Icon name="shield" />
+          <span>No ads, no accounts. Camera video never leaves your device.</span>
+        </p>
+      </nav>
+
+      <main id="main">
+        <slot />
+      </main>
+
+      <footer class="site-footer">
+        <ul>
+          <li><a href="/about/">About</a></li>
+          <li><a href="/about/#grown-ups">For grown-ups</a></li>
+          <li><a href="/privacy/">Privacy</a></li>
+          <li><a href="/credits/">Credits</a></li>
+        </ul>
+        <button class="theme btn btn-icon" type="button" data-theme-toggle>
+          <span class="to-dark"><Icon name="moon" /><span class="visually-hidden">Switch to dark theme</span></span>
+          <span class="to-light"><Icon name="sun" /><span class="visually-hidden">Switch to light theme</span></span>
+        </button>
+        <p>© {new Date().getFullYear()} Pebblish · Free games, made with care for little movers.</p>
+      </footer>
+    </div>
+
+    <script>
+      // Theme toggle: two states, system default or the opposite of what is shown (see tokens.css).
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]')!;
+      const sys = matchMedia('(prefers-color-scheme: dark)');
+      const apply = (v: string | null) => { meta.content = v ?? 'light dark'; };
+      document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+        const shown = meta.content === 'light dark' ? (sys.matches ? 'dark' : 'light') : meta.content;
+        const target = shown === 'dark' ? 'light' : 'dark';
+        const stored = target === (sys.matches ? 'dark' : 'light') ? null : target;
+        try { stored ? localStorage.setItem('color-scheme', stored) : localStorage.removeItem('color-scheme'); } catch {}
+        apply(stored);
+      });
+      addEventListener('storage', (e) => { if (e.key === 'color-scheme') apply(e.newValue); });
+
+      // Desktop sidebar: full width or an icon rail. The choice is remembered on this device.
+      const root = document.documentElement;
+      const railBtn = document.querySelector<HTMLButtonElement>('[data-rail-toggle]')!;
+      const syncRail = () => {
+        const collapsed = root.dataset.rail === 'collapsed';
+        railBtn.setAttribute('aria-expanded', String(!collapsed));
+        railBtn.querySelector('.visually-hidden')!.textContent = collapsed ? 'Show menu labels' : 'Hide menu labels';
+      };
+      railBtn.addEventListener('click', () => {
+        const collapsed = root.dataset.rail !== 'collapsed';
+        if (collapsed) root.dataset.rail = 'collapsed'; else delete root.dataset.rail;
+        try { collapsed ? localStorage.setItem('pebblish:rail', 'collapsed') : localStorage.removeItem('pebblish:rail'); } catch {}
+        syncRail();
+      });
+      syncRail();
+
+      // "Recently played" only shows in the menu once something has been played on this device.
+      try {
+        if (!JSON.parse(localStorage.getItem('pebblish:recent') ?? '[]').length) {
+          document.querySelector<HTMLElement>('[data-nav="recent"]')!.parentElement!.hidden = true;
+        }
+      } catch {}
+
+      // Tiles play their optional preview clip on hover or focus.
+      const still = matchMedia('(prefers-reduced-motion: reduce)');
+      document.querySelectorAll<HTMLElement>('[data-tile]').forEach((tile) => {
+        const v = tile.querySelector('video');
+        if (!v) return;
+        const start = () => { if (still.matches) return; v.play().then(() => v.classList.add('ready')).catch(() => {}); };
+        const stop = () => { v.pause(); v.classList.remove('ready'); };
+        tile.addEventListener('pointerenter', start); tile.addEventListener('focus', start);
+        tile.addEventListener('pointerleave', stop); tile.addEventListener('blur', stop);
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "top" "nav" "main" "foot";
+    grid-template-rows: auto auto 1fr auto;
+    min-block-size: 100dvh;
+  }
+
+  /* Top bar */
+  .topbar {
+    grid-area: top;
+    position: sticky; inset-block-start: 0; z-index: 20;
+    display: flex; align-items: center; gap: var(--s-3);
+    block-size: var(--topbar-h);
+    padding-inline: var(--gutter);
+    background: var(--c-chrome);
+    box-shadow: 0 1px 0 var(--c-line), 0 4px 16px light-dark(#2a1f140d, #0006);
+  }
+  .rail-toggle {
+    display: none; place-items: center; flex: none;
+    inline-size: 2.75rem; block-size: 2.75rem; border: 0; border-radius: var(--r-pill);
+    background: transparent; cursor: pointer;
+    &:hover { background: var(--c-surface-2); }
+    svg { inline-size: 1.5rem; block-size: 1.5rem; }
+  }
+  .search {
+    position: relative; flex: 1; max-inline-size: 36rem; margin-inline: auto;
+    svg { position: absolute; inset-inline-start: var(--s-4); inset-block-start: 50%; translate: 0 -50%; inline-size: 1.2rem; color: var(--c-ink-2); pointer-events: none; }
+    input {
+      inline-size: 100%; block-size: 2.75rem;
+      padding-inline: 2.85rem var(--s-4);
+      border: 2px solid transparent; border-radius: var(--r-pill);
+      background: var(--c-surface-2); font-weight: var(--fw-bold);
+      transition: border-color var(--t-fast), background-color var(--t-fast);
+      &::placeholder { color: var(--c-ink-2); opacity: 1; }
+      &:hover { border-color: var(--c-line); }
+      &:focus-visible { outline: none; border-color: var(--c-focus); background: var(--c-surface); }
+    }
+  }
+  .grownups {
+    display: none; align-items: center; gap: var(--s-2); flex: none;
+    min-block-size: 2.75rem; padding-inline: var(--s-4); border-radius: var(--r-pill);
+    background: var(--c-accent); color: var(--c-on-accent); text-decoration: none; font-weight: var(--fw-black);
+    svg { inline-size: 1.2rem; block-size: 1.2rem; }
+    &:hover { background: light-dark(#5636e0, #b3a2ff); }
+  }
+  @media (min-width: 48rem) { .grownups { display: inline-flex; } }
+  @media (max-width: 26rem) { .topbar :global(.logo .sub) { display: none; } }
+
+  /* Browse nav — phones and tablets: a row of chips */
+  .sidebar {
+    grid-area: nav;
+    ul {
+      display: flex; gap: var(--s-2); margin: 0; list-style: none;
+      padding: var(--s-3) var(--gutter);
+      overflow-x: auto; scrollbar-width: none;
+    }
+    li[hidden] { display: none; }
+    a {
+      display: flex; align-items: center; gap: var(--s-2);
+      min-block-size: 2.75rem; padding-inline: var(--s-4);
+      border-radius: var(--r-pill); border: 2px solid var(--c-line);
+      background: var(--c-surface);
+      text-decoration: none; font-weight: var(--fw-bold); white-space: nowrap;
+      transition: background-color var(--t-fast), border-color var(--t-fast);
+      svg { inline-size: 1.25rem; block-size: 1.25rem; color: var(--dot, var(--c-ink-2)); flex: none; }
+      &:hover { border-color: var(--c-ink-2); }
+      &[aria-current="page"] { background: var(--c-ink); color: var(--c-bg); border-color: var(--c-ink); svg { color: inherit; } }
+    }
+    .long, .group, .count, .promise { display: none; }
+    a:not(:has(.short)) .long { display: inline; }
+  }
+
+  main { grid-area: main; min-inline-size: 0; padding: var(--s-2) var(--gutter) var(--s-8); }
+
+  /* Desktop: a sidebar that can collapse to an icon rail */
+  @media (min-width: 64rem) {
+    .rail-toggle { display: grid; }
+    .shell {
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+      grid-template-areas: "top top" "nav main" "nav foot";
+    }
+    .sidebar {
+      position: sticky; inset-block-start: var(--topbar-h); align-self: start;
+      block-size: calc(100dvh - var(--topbar-h));
+      display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-4);
+      padding: var(--s-4) var(--s-3);
+      background: var(--c-chrome);
+      border-inline-end: 1px solid var(--c-line);
+      overflow-y: auto; scrollbar-width: thin;
+      ul { flex-direction: column; gap: 2px; padding: 0; overflow: visible; }
+      a {
+        position: relative; border: 0; background: transparent; border-radius: var(--r-md);
+        padding-inline: var(--s-3); min-block-size: 2.75rem;
+        &:hover { background: var(--c-surface-2); }
+        &[aria-current="page"] {
+          background: color-mix(in srgb, var(--c-accent) 14%, var(--c-chrome)); color: var(--c-ink); border: 0;
+          svg { color: var(--c-accent); }
+          &::before {
+            content: ""; position: absolute; inset-inline-start: calc(var(--s-3) * -1); inset-block: 8px;
+            inline-size: 4px; border-radius: 0 4px 4px 0; background: var(--c-accent);
+          }
+        }
+      }
+      .group {
+        display: block; padding: var(--s-4) var(--s-3) var(--s-2);
+        font-size: var(--fs-xs); font-weight: var(--fw-black); letter-spacing: .08em; text-transform: uppercase; color: var(--c-ink-2);
+      }
+      .long { display: inline; white-space: normal; line-height: 1.2; }
+      .short { display: none; }
+      .count {
+        display: inline; margin-inline-start: auto;
+        font-size: var(--fs-xs); color: var(--c-ink-2);
+        background: var(--c-surface-2); padding: 0 var(--s-2); border-radius: var(--r-pill);
+      }
+      .promise {
+        display: flex; gap: var(--s-2); align-items: flex-start;
+        padding: var(--s-3); border-radius: var(--r-md);
+        background: var(--c-surface-2); color: var(--c-ink-2); font-size: var(--fs-xs); line-height: 1.45;
+        svg { inline-size: 1.25rem; flex: none; color: var(--c-accent); }
+      }
+    }
+    main { padding: var(--s-5) var(--gutter) var(--s-8); }
+
+    /* Collapsed: icons only, labels stay available to screen readers */
+    :global(html[data-rail="collapsed"]) {
+      .shell { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+      .sidebar {
+        padding-inline: var(--s-2);
+        a { justify-content: center; padding-inline: 0; flex-direction: column; gap: 2px; min-block-size: 3.5rem; }
+        .long, .count { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        .short, a:not(:has(.short)) .long { position: static; inline-size: auto; block-size: auto; clip-path: none; display: block; font-size: 0.6875rem; line-height: 1.1; text-align: center; }
+        .group { display: none; }
+        .promise span { display: none; }
+        .promise { justify-content: center; }
+      }
+    }
+  }
+
+  .site-footer {
+    grid-area: foot;
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-5);
+    padding: var(--s-5) var(--gutter) var(--s-6);
+    border-block-start: 1px solid var(--c-line);
+    color: var(--c-ink-2); font-size: var(--fs-sm);
+    ul { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); list-style: none; margin: 0; padding: 0; }
+    a { font-weight: var(--fw-bold); text-underline-offset: 3px; }
+    p { flex-basis: 100%; font-size: var(--fs-xs); }
+    .theme { margin-inline-start: auto; }
+  }
+
+  /* Show only the theme toggle option that applies */
+  .to-light { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not(:has(meta[name="color-scheme"][content="light"]))) .to-dark { display: none; }
+    :global(:root:not(:has(meta[name="color-scheme"][content="light"]))) .to-light { display: contents; }
+  }
+  :global(:root:has(meta[name="color-scheme"][content="dark"])) .to-dark { display: none; }
+  :global(:root:has(meta[name="color-scheme"][content="dark"])) .to-light { display: contents; }
+</style>

@@ -1,0 +1,46 @@
+{
+  "title": "Bubble Pop",
+  "slug": "bubble-pop",
+  "description": "Touch the floating bubbles and count them out loud together.",
+  "category": "kids-move-and-learn",
+  "tags": [
+    "counting",
+    "colours",
+    "reaching"
+  ],
+  "ages": {
+    "min": 2,
+    "max": 5
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": true,
+  "dateAdded": "2026-12-27",
+  "colour": "#3a86ff",
+  "gesture": "touch",
+  "howToPlay": [
+    "Stand back so the camera can see your arms.",
+    "Move your hand onto a bubble to pop it.",
+    "Count along with every pop, all the way to 10!"
+  ],
+  "credits": [
+    {
+      "what": "Narrator voice",
+      "who": "AI-generated (Google Gemini)",
+      "source": "Generated for Pebblish Games",
+      "licence": "Owner to confirm Google terms allow public use"
+    },
+    {
+      "what": "Placeholder artwork",
+      "who": "Pebblish Games",
+      "source": "Original",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

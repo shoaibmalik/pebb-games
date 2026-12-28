@@ -1,0 +1,14 @@
+.ar-hud {
+  position: absolute; inset-block-end: 3vmin; inset-inline: 0; margin-inline: auto; z-index: 2;
+  display: flex; justify-content: center; gap: 0.6vmin; inline-size: fit-content;
+  padding: 1vmin 2vmin; border-radius: 999px; background: #ffffff8c; backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+.ar-hud img { inline-size: clamp(22px, 5vmin, 48px); block-size: auto; filter: grayscale(1) opacity(.35); transition: filter .3s, scale .3s; }
+.ar-hud img.got { filter: none; scale: 1.15; }
+.ar-quality {
+  position: absolute; inset-block-start: 14px; inset-inline-start: 14px; z-index: 4;
+  font: inherit; font-weight: 800; font-size: 14px; padding: 8px 14px; border: 0; border-radius: 999px;
+  background: #ffffffd9; color: #231c2c; cursor: pointer;
+}
+.ar-quality:focus-visible { outline: 3px solid #5b3df5; outline-offset: 2px; }

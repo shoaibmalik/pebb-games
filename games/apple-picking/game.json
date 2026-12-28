@@ -1,0 +1,46 @@
+{
+  "title": "Apple Picking",
+  "slug": "apple-picking",
+  "description": "Reach up high to pick an apple, then bring it down into the basket.",
+  "category": "kids-move-and-learn",
+  "tags": [
+    "counting",
+    "reaching",
+    "stretching"
+  ],
+  "ages": {
+    "min": 2,
+    "max": 5
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-27",
+  "colour": "#ff5a5f",
+  "gesture": "reach",
+  "howToPlay": [
+    "Reach up high to grab an apple.",
+    "Bring your hand down low to drop it in the basket.",
+    "Pick five apples!"
+  ],
+  "credits": [
+    {
+      "what": "Narrator voice",
+      "who": "AI-generated (Google Gemini)",
+      "source": "Generated for Pebblish Games",
+      "licence": "Owner to confirm Google terms allow public use"
+    },
+    {
+      "what": "Placeholder artwork",
+      "who": "Pebblish Games",
+      "source": "Original",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

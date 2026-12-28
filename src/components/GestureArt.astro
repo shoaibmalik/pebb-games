@@ -1,0 +1,82 @@
+---
+// Simple picture of the gesture each game uses. The figure uses currentColor, the props use the game colour.
+// Placeholder art: replace with final illustrations at the same size (240x200).
+interface Props { gesture: 'touch' | 'wave' | 'step' | 'wings' | 'reach' | 'jump'; colour: string; label: string }
+const { gesture, colour, label } = Astro.props;
+
+type Pt = [number, number];
+const pose: Record<Props['gesture'], { arms: [Pt, Pt]; legs: [Pt, Pt]; lift?: number; tilt?: number }> = {
+  touch: { arms: [[92, 124], [170, 46]], legs: [[104, 178], [136, 178]] },
+  wave: { arms: [[92, 124], [164, 34]], legs: [[104, 178], [136, 178]] },
+  step: { arms: [[86, 118], [154, 118]], legs: [[96, 176], [146, 172]] },
+  wings: { arms: [[56, 88], [184, 80]], legs: [[104, 178], [136, 178]], tilt: -9 },
+  reach: { arms: [[92, 124], [156, 22]], legs: [[104, 178], [136, 178]] },
+  jump: { arms: [[78, 60], [162, 60]], legs: [[100, 166], [140, 166]], lift: -18 },
+};
+const p = pose[gesture];
+const sh: Pt = [120, 84];
+const hip: Pt = [120, 128];
+---
+<svg class="gesture" viewBox="0 0 240 200" role="img" aria-label={label} style={`--g:${colour}`}>
+  <ellipse cx="120" cy="188" rx="64" ry="7" fill="currentColor" opacity=".1" />
+
+  {/* props drawn behind the figure */}
+  {gesture === 'touch' && (
+    <g>
+      <circle cx="190" cy="34" r="20" fill="var(--g)" opacity=".85" />
+      <circle cx="184" cy="27" r="5" fill="#fff" opacity=".9" />
+      <path d="M210 12l8-8M216 34h10M206 56l7 7" stroke="var(--g)" stroke-width="5" stroke-linecap="round" />
+    </g>
+  )}
+  {gesture === 'wave' && (
+    <g fill="none" stroke="var(--g)" stroke-width="5" stroke-linecap="round">
+      <path d="M140 18c8-10 40-10 48 0" />
+      <path d="M134 6c12-14 54-14 66 0" opacity=".5" />
+      <path d="m130 34-8 4 8 4M198 34l8 4-8 4" />
+    </g>
+  )}
+  {gesture === 'step' && (
+    <g fill="none" stroke="var(--g)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M58 150H20m10-10-10 10 10 10" />
+      <path d="M182 150h38m-10-10 10 10-10 10" />
+    </g>
+  )}
+  {gesture === 'wings' && (
+    <g fill="none" stroke="var(--g)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 120c-10-12-12-26-6-38m-8 6 8-6 4 9" />
+      <path d="M200 112c10-12 12-26 6-38m8 6-8-6-4 9" />
+    </g>
+  )}
+  {gesture === 'reach' && (
+    <g>
+      <circle cx="168" cy="16" r="13" fill="var(--g)" />
+      <path d="M168 4q2-6 6-6" stroke="#6b3e1f" stroke-width="3" stroke-linecap="round" fill="none" />
+      <path d="M200 30v104" stroke="var(--g)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12" />
+      <path d="m190 124 10 12 10-12" stroke="var(--g)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+      <path d="M180 150h40l-5 26h-30z" fill="#c9803f" />
+    </g>
+  )}
+  {gesture === 'jump' && (
+    <g stroke="var(--g)" stroke-width="5" stroke-linecap="round">
+      <path d="M96 172v14M120 176v12M144 172v14" opacity=".7" />
+      <ellipse cx="120" cy="190" rx="70" ry="8" fill="var(--g)" opacity=".35" stroke="none" />
+    </g>
+  )}
+
+  <g
+    transform={`translate(0 ${p.lift ?? 0}) rotate(${p.tilt ?? 0} 120 128)`}
+    stroke="currentColor"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  >
+    <path d={`M${sh[0] - 12} ${sh[1] + 2}L${p.arms[0][0]} ${p.arms[0][1]}M${sh[0] + 12} ${sh[1] + 2}L${p.arms[1][0]} ${p.arms[1][1]}`} stroke-width="12" />
+    <path d={`M${hip[0] - 9} ${hip[1]}L${p.legs[0][0]} ${p.legs[0][1]}M${hip[0] + 9} ${hip[1]}L${p.legs[1][0]} ${p.legs[1][1]}`} stroke-width="13" />
+    <path d={`M120 80V128`} stroke-width="30" />
+    <circle cx="120" cy="52" r="20" fill="currentColor" stroke="none" />
+  </g>
+</svg>
+
+<style>
+  .gesture { inline-size: 100%; block-size: auto; color: color-mix(in srgb, var(--c-ink) 78%, var(--g)); }
+</style>

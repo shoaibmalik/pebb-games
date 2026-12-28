@@ -1,0 +1,9 @@
+{
+  "_note": "Shortcut tiles on the home page. 'q' is a search word matched against game titles, descriptions and tags.",
+  "items": [
+    { "title": "Count along", "subtitle": "Pop, catch and count to ten", "icon": "count", "q": "counting", "colour": "#3a86ff" },
+    { "title": "Reach and stretch", "subtitle": "Big arms, up high", "icon": "reach", "q": "reaching", "colour": "#ff5a5f" },
+    { "title": "Step and lean", "subtitle": "Move side to side", "icon": "step", "q": "stepping", "colour": "#38b000" },
+    { "title": "Jump and wiggle", "subtitle": "Burn off some energy", "icon": "jump", "q": "jumping", "colour": "#ff9f1c" }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "title": "Animal Wake-Up",
+  "slug": "animal-wake-up",
+  "description": "The animals are fast asleep. Wave over each one to wake it up and hear its sound.",
+  "category": "kids-move-and-learn",
+  "tags": [
+    "animals",
+    "sounds",
+    "waving"
+  ],
+  "ages": {
+    "min": 2,
+    "max": 5
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-27",
+  "colour": "#7b5cff",
+  "gesture": "wave",
+  "howToPlay": [
+    "Hold your hand up over a sleeping animal.",
+    "Wave side to side until the ring fills up.",
+    "Listen to the animal say hello!"
+  ],
+  "credits": [
+    {
+      "what": "Narrator voice",
+      "who": "AI-generated (Google Gemini)",
+      "source": "Generated for Pebblish Games",
+      "licence": "Owner to confirm Google terms allow public use"
+    },
+    {
+      "what": "Placeholder artwork",
+      "who": "Pebblish Games",
+      "source": "Original",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "Cow sound",
+      "who": "Benboncan",
+      "source": "freesound.org via the ESC-50 collection, trimmed",
+      "licence": "CC BY"
+    },
+    {
+      "what": "Dog sound",
+      "who": "plingativator",
+      "source": "freesound.org via the ESC-50 collection, trimmed",
+      "licence": "CC BY"
+    },
+    {
+      "what": "Cat sound",
+      "who": "tuberatanka",
+      "source": "freesound.org via the ESC-50 collection, trimmed",
+      "licence": "CC0"
+    },
+    {
+      "what": "Sheep sound",
+      "who": "HerbertBoland",
+      "source": "freesound.org via the ESC-50 collection, trimmed",
+      "licence": "CC BY"
+    },
+    {
+      "what": "Rooster sound",
+      "who": "dobroide",
+      "source": "freesound.org via the ESC-50 collection, trimmed",
+      "licence": "CC BY"
+    },
+    {
+      "what": "Hen sound",
+      "who": "dobroide",
+      "source": "freesound.org via the ESC-50 collection, trimmed",
+      "licence": "CC BY"
+    },
+    {
+      "what": "Frog sound",
+      "who": "reinsamba",
+      "source": "freesound.org via the ESC-50 collection, trimmed",
+      "licence": "CC BY"
+    },
+    {
+      "what": "Bird sound",
+      "who": "urupin",
+      "source": "freesound.org via the ESC-50 collection, trimmed",
+      "licence": "CC0"
+    }
+  ]
+}

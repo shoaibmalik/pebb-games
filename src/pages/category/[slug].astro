@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import GameTile from '../../components/GameTile.astro';
+import { getLiveGames, activeCategories, type Game, type Category } from '../../lib/games';
+
+export async function getStaticPaths() {
+  const games = await getLiveGames();
+  return activeCategories(games).map((cat) => ({
+    params: { slug: cat.slug },
+    props: { cat, games: games.filter((g) => g.category === cat.slug) },
+  }));
+}
+interface Props { cat: Category; games: Game[] }
+const { cat, games } = Astro.props;
+---
+<Base title={cat.title} description={cat.description} current={cat.slug}>
+  <header class="head" style={`--c:${cat.colour}`}>
+    <h1>{cat.title}</h1>
+    <p>{cat.description}</p>
+  </header>
+  <ul class="grid" role="list">
+    {games.map((g, i) => <li><GameTile game={g} eager={i < 4} headingLevel="h2" /></li>)}
+  </ul>
+</Base>
+
+<style>
+  .head {
+    padding: var(--s-5); border-radius: var(--r-xl);
+    background: color-mix(in srgb, var(--c) 16%, var(--c-surface));
+    h1 { font-size: var(--fs-xl); }
+    p { margin-block-start: var(--s-2); color: var(--c-ink-2); max-inline-size: 55ch; font-size: var(--fs-lg); }
+  }
+  .grid {
+    list-style: none; margin: var(--s-6) 0 0; padding: 0;
+    display: grid; gap: var(--s-5) var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  }
+</style>

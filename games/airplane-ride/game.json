@@ -1,0 +1,46 @@
+{
+  "title": "Airplane Ride",
+  "slug": "airplane-ride",
+  "description": "Arms out like wings! Lean left and right to fly the plane and collect stars.",
+  "category": "kids-move-and-learn",
+  "tags": [
+    "counting",
+    "stepping",
+    "balance"
+  ],
+  "ages": {
+    "min": 2,
+    "max": 5
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-27",
+  "colour": "#00a6c8",
+  "gesture": "wings",
+  "howToPlay": [
+    "Stretch both arms out like wings.",
+    "Lean or step left and right to steer.",
+    "Fly under the stars to collect ten!"
+  ],
+  "credits": [
+    {
+      "what": "Narrator voice",
+      "who": "AI-generated (Google Gemini)",
+      "source": "Generated for Pebblish Games",
+      "licence": "Owner to confirm Google terms allow public use"
+    },
+    {
+      "what": "Placeholder artwork",
+      "who": "Pebblish Games",
+      "source": "Original",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

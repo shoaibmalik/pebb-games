@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <!-- PLACEHOLDER hand cursor: one friendly open hand. Replace with final art at the same size. -->
+  <circle cx="60" cy="62" r="54" fill="#ffffff" opacity=".45"/>
+  <g transform="translate(60 64) rotate(-8)" stroke="#ff7a45" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#fff" d="M-26 4V-24a7 7 0 0 1 14 0v16V-36a7 7 0 0 1 14 0v28V-38a7 7 0 0 1 14 0v30V-30a7 7 0 0 1 14 0v40c0 20-14 34-32 34-14 0-22-6-30-18l-12-18a7 7 0 0 1 11-9z"/>
+  </g>
+  <circle cx="50" cy="70" r="4" fill="#231c2c"/><circle cx="70" cy="70" r="4" fill="#231c2c"/>
+  <path d="M52 82q8 7 16 0" stroke="#231c2c" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="44" cy="80" r="4" fill="#ff8fab" opacity=".6"/><circle cx="76" cy="80" r="4" fill="#ff8fab" opacity=".6"/>
+</svg>

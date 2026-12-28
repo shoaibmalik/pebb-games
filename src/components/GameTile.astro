@@ -1,0 +1,137 @@
+---
+import { Image } from 'astro:assets';
+import type { Game } from '../lib/games';
+import { agesLabel } from '../lib/games';
+import Icon from './Icon.astro';
+
+interface Props {
+  game: Game;
+  /** tile: grid thumbnail · hero: large featured card · list: compact row (Play next) */
+  variant?: 'tile' | 'hero' | 'list';
+  badge?: string;
+  eager?: boolean;
+  headingLevel?: 'h2' | 'h3';
+}
+const { game, variant = 'tile', badge, eager = false, headingLevel: H = 'h3' } = Astro.props;
+const sizes = {
+  tile: '(min-width: 64rem) 15rem, (min-width: 40rem) 30vw, 45vw',
+  hero: '(min-width: 64rem) 34rem, 90vw',
+  list: '7rem',
+}[variant];
+const widths = variant === 'list' ? [160, 240] : variant === 'hero' ? [480, 720, 960] : [320, 480];
+---
+<a class:list={['tile', variant]} href={`/games/${game.slug}/`} style={`--tile:${game.colour}`} aria-label={`${game.title}, ${agesLabel(game)}${badge ? `, ${badge}` : ''}`} data-tile>
+  <article>
+    <div class="media">
+      <Image src={game.thumb} alt="" widths={widths} sizes={sizes} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} />
+      {game.preview && variant !== 'list' && (
+        <video src={game.preview} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" />
+      )}
+      {badge && <span class="badge">{badge}</span>}
+      {variant !== 'list' && game.controls.includes('camera') && (
+        <span class="cam" title="Camera game"><Icon name="camera" /><span class="visually-hidden">Camera game</span></span>
+      )}
+      {variant === 'hero' && <span class="play" aria-hidden="true"><Icon name="play" /></span>}
+    </div>
+    <div class="caption">
+      <H class="title">{game.title}</H>
+      {variant === 'hero' ? <p class="desc">{game.description}</p> : <p class="meta">{agesLabel(game)}</p>}
+    </div>
+  </article>
+</a>
+
+<style>
+  .tile {
+    display: block; text-decoration: none; color: inherit; border-radius: var(--r-lg);
+    &:focus-visible { outline-offset: 3px; }
+  }
+  article { position: relative; display: grid; }
+  .media {
+    position: relative; overflow: hidden; aspect-ratio: 4 / 3;
+    border-radius: var(--r-lg); background: var(--tile);
+    img, video { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+    video { opacity: 0; transition: opacity var(--t-med); }
+  }
+  .badge {
+    position: absolute; inset-block-start: var(--s-2); inset-inline-start: var(--s-2);
+    padding: 2px var(--s-2); border-radius: var(--r-sm);
+    background: var(--c-brand); color: var(--c-on-brand);
+    font-size: 0.75rem; font-weight: var(--fw-black); letter-spacing: .04em; text-transform: uppercase;
+  }
+  .cam {
+    position: absolute; inset-block-start: var(--s-2); inset-inline-end: var(--s-2);
+    display: grid; place-items: center; inline-size: 1.85rem; block-size: 1.85rem;
+    border-radius: var(--r-pill); background: #ffffffe6; color: #231c2c;
+    svg { inline-size: 1rem; block-size: 1rem; }
+  }
+  .title { font-size: var(--fs-sm); font-weight: var(--fw-black); line-height: 1.25; }
+  .meta { color: var(--c-ink-2); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+  .caption { padding: var(--s-2) 2px 0; }
+
+  /* Grid tile with a mouse: the title appears over the art on hover, like a game shelf */
+  @media (hover: hover) and (pointer: fine) {
+    .tile.tile:not(.hero, .list) {
+      .caption {
+        position: absolute; inset-inline: 0; inset-block-end: 0;
+        padding: var(--s-6) var(--s-3) var(--s-3);
+        border-radius: 0 0 var(--r-lg) var(--r-lg);
+        background: linear-gradient(#0000, #120a1fd9);
+        color: #fff; opacity: 0;
+        transition: opacity var(--t-fast);
+      }
+      .meta { color: #ffffffcc; }
+    }
+    .tile:not(.hero, .list):is(:hover, :focus-visible) .caption { opacity: 1; }
+  }
+  .tile:is(:hover, :focus-visible) {
+    .media { box-shadow: 0 0 0 3px var(--tile), var(--shadow-2); }
+    video.ready { opacity: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .media { transition: translate var(--t-med) var(--ease-spring), box-shadow var(--t-med); }
+    .tile:not(.list):is(:hover, :focus-visible) .media { translate: 0 -4px; }
+  }
+
+  /* Hero: large featured card with the description */
+  .hero {
+    block-size: 100%;
+    article { block-size: 100%; grid-template-rows: 100%; }
+    .media { aspect-ratio: auto; block-size: 100%; border-radius: var(--r-xl); }
+    .caption {
+      position: absolute; inset-inline: 0; inset-block-end: 0;
+      padding: var(--s-8) var(--s-5) var(--s-5);
+      border-radius: 0 0 var(--r-xl) var(--r-xl);
+      background: linear-gradient(#0000, #120a1fe6 70%);
+      color: #fff; padding-inline-end: 6rem;
+    }
+    .title { font-size: var(--fs-xl); }
+    .desc { margin-block-start: var(--s-1); color: #ffffffd9; font-size: var(--fs-sm); max-inline-size: 40ch; }
+    .badge { inset-block-start: var(--s-4); inset-inline-start: var(--s-4); font-size: var(--fs-xs); padding: 4px var(--s-3); }
+    .cam { inset-block-start: var(--s-4); inset-inline-end: var(--s-4); }
+    .play {
+      position: absolute; inset-block-end: var(--s-5); inset-inline-end: var(--s-5); z-index: 1;
+      display: grid; place-items: center; inline-size: 3.5rem; block-size: 3.5rem;
+      border-radius: var(--r-pill); background: var(--c-brand); color: var(--c-on-brand);
+      box-shadow: 0 4px 0 light-dark(#c95423, #b5532a);
+      svg { inline-size: 1.5rem; block-size: 1.5rem; margin-inline-start: 3px; }
+    }
+  }
+  .hero:is(:hover, :focus-visible) .media { box-shadow: 0 0 0 4px var(--tile), var(--shadow-2); }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero .media img { transition: scale 600ms var(--ease-out); }
+    .hero:hover .media img { scale: 1.04; }
+    .hero:not(.list):is(:hover, :focus-visible) .media { translate: none; }
+  }
+
+  /* List: compact row for "Play next" */
+  .list {
+    padding: var(--s-1); border-radius: var(--r-md);
+    transition: background-color var(--t-fast);
+    &:hover { background: var(--c-surface-2); }
+    article { grid-template-columns: 6.5rem 1fr; gap: var(--s-3); align-items: center; }
+    .media { border-radius: var(--r-md); }
+    .caption { padding: 0; }
+    .title { font-size: var(--fs-md); }
+  }
+  .list:is(:hover, :focus-visible) .media { box-shadow: none; }
+</style>

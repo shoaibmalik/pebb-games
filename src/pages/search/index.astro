@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+import GameTile from '../../components/GameTile.astro';
+import { getLiveGames } from '../../lib/games';
+const games = await getLiveGames();
+---
+<Base title="Search" description="Search Pebblish Games.">
+  <h1 class="title" data-heading>All games</h1>
+  <p class="status" role="status" data-status></p>
+  <ul class="grid" role="list">
+    {games.map((g) => (
+      <li data-search={[g.title, g.description, ...g.tags].join(' ').toLowerCase()}>
+        <GameTile game={g} headingLevel="h2" />
+      </li>
+    ))}
+  </ul>
+</Base>
+
+<script>
+  // Client-side search: every live game is in the page; filter by the words in ?q=.
+  const q = (new URLSearchParams(location.search).get('q') ?? '').trim();
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const items = document.querySelectorAll<HTMLElement>('[data-search]');
+  let shown = 0;
+  items.forEach((li) => {
+    const hit = words.every((w) => li.dataset.search!.includes(w));
+    li.hidden = !hit; if (hit) shown++;
+  });
+  if (q) {
+    document.querySelector('[data-heading]')!.textContent = `Results for “${q}”`;
+    document.title = `${q} · Search · Pebblish Games`;
+    document.querySelector('[data-status]')!.textContent =
+      shown ? `${shown} game${shown === 1 ? '' : 's'} found.` : 'No games found. Try another word, like “animals” or “jump”.';
+  }
+</script>
+
+<style>
+  .title { font-size: var(--fs-xl); }
+  .status { margin-block-start: var(--s-2); color: var(--c-ink-2); }
+  .grid {
+    list-style: none; margin: var(--s-5) 0 0; padding: 0;
+    display: grid; gap: var(--s-5) var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    li[hidden] { display: none; }
+  }
+</style>

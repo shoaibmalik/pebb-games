@@ -1,0 +1,176 @@
+---
+import Base from '../layouts/Base.astro';
+import GameRow from '../components/GameRow.astro';
+import GameTile from '../components/GameTile.astro';
+import Icon from '../components/Icon.astro';
+import intents from '../data/intents.json';
+import { getLiveGames, popularOrder, activeCategories } from '../lib/games';
+
+const games = await getLiveGames();
+const featured = games.find((g) => g.featured) ?? games[0];
+const others = popularOrder(games.filter((g) => g !== featured));
+const heroes = [featured, ...others.slice(0, 2)];
+const cats = activeCategories(games);
+
+// tag chips with live counts, most used first
+const tagCounts = new Map<string, number>();
+games.forEach((g) => g.tags.forEach((t) => tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1)));
+const tags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+---
+<Base
+  title="Pebblish Games"
+  description="Free move-and-learn browser games for children aged 2 to 5. Play with big arm and body moves in front of your camera. No ads, no accounts."
+  current="home"
+  ogImage={featured.thumb.src}
+>
+  <h1 class="visually-hidden">Pebblish Games: move-and-learn games for little ones</h1>
+
+  <section class="heroes" aria-label="Featured games">
+    {heroes.map((g, i) => (
+      <div class:list={['hero-slot', { main: i === 0 }]}>
+        <GameTile game={g} variant="hero" badge={i === 0 ? 'Featured' : 'Popular'} eager headingLevel="h2" />
+      </div>
+    ))}
+  </section>
+
+  <section class="intents" aria-labelledby="intents-h">
+    <h2 id="intents-h" class="visually-hidden">What do you feel like?</h2>
+    <ul role="list">
+      {intents.items.map((it) => (
+        <li>
+          <a href={`/search/?q=${encodeURIComponent(it.q)}`} style={`--c:${it.colour}`}>
+            <span class="ico"><Icon name={it.icon as 'count'} /></span>
+            <span class="txt"><strong>{it.title}</strong><span>{it.subtitle}</span></span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <nav class="tags" aria-label="Browse by tag">
+    <ul role="list">
+      {tags.map(([t, n]) => (
+        <li><a href={`/search/?q=${encodeURIComponent(t)}`}><Icon name="tag" />{t}<span class="n">{n}</span></a></li>
+      ))}
+    </ul>
+  </nav>
+
+  <GameRow id="recent" title="Recently played" icon="history" games={[]} hidden />
+  <template id="tile-bank">
+    {games.map((g) => <li data-slug={g.slug}><GameTile game={g} /></li>)}
+  </template>
+
+  <GameRow id="new" title="New games" icon="sparkle" games={games} badge="New" eager moreHref="/search/" moreLabel="All games" />
+  <GameRow id="popular" title="Popular with little movers" icon="heart" games={popularOrder(games)} />
+  {cats.map((c) => (
+    <GameRow title={c.title} icon="shapes" games={games.filter((g) => g.category === c.slug)} moreHref={`/category/${c.slug}/`} />
+  ))}
+
+  <section class="grownups" aria-labelledby="gu-h">
+    <div class="intro">
+      <h2 id="gu-h">Made for little movers, safe for families</h2>
+      <p>Every game is played with big arm and body moves in front of your camera. A friendly narrator guides your child, so no reading is needed.</p>
+    </div>
+    <ol role="list">
+      <li><span class="n">1</span><div><strong>Pick a game</strong><p>Each one takes about five minutes.</p></div></li>
+      <li><span class="n">2</span><div><strong>Turn on the camera</strong><p>The video stays on your device. Nothing is recorded.</p></div></li>
+      <li><span class="n">3</span><div><strong>Stand back and move</strong><p>About 2 metres away, in good light.</p></div></li>
+    </ol>
+  </section>
+</Base>
+
+<script>
+  // Recently played: kept only in this browser (localStorage), never sent anywhere.
+  try {
+    const slugs: string[] = JSON.parse(localStorage.getItem('pebblish:recent') ?? '[]');
+    const bank = document.querySelector<HTMLTemplateElement>('#tile-bank')!.content;
+    const section = document.querySelector<HTMLElement>('#recent')!;
+    const track = section.querySelector('[data-track]')!;
+    for (const s of slugs) {
+      const li = bank.querySelector(`[data-slug="${CSS.escape(s)}"]`);
+      if (li) track.append(li.cloneNode(true));
+    }
+    if (track.children.length) section.hidden = false;
+  } catch {}
+</script>
+
+<style>
+  /* Featured: one big tile and two smaller ones (desktop); a swipeable strip (phones) */
+  .heroes {
+    display: grid; gap: var(--s-3);
+    grid-auto-flow: column; grid-auto-columns: 85%;
+    overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin-inline: calc(var(--gutter) * -1); padding: var(--s-1) var(--gutter) var(--s-2);
+    scroll-padding-inline: var(--gutter);
+    .hero-slot { scroll-snap-align: start; aspect-ratio: 4 / 3; min-inline-size: 0; }
+  }
+  @media (min-width: 48rem) {
+    .heroes {
+      grid-auto-flow: row; grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr;
+      overflow: visible; margin: 0; padding: 0; gap: var(--s-4);
+      block-size: clamp(22rem, 38vw, 34rem);
+      .hero-slot { aspect-ratio: auto; min-block-size: 0; }
+      .main { grid-row: 1 / span 2; }
+      .hero-slot:not(.main) :global(.title) { font-size: var(--fs-lg); }
+      .hero-slot:not(.main) :global(.desc) { display: none; }
+    }
+  }
+
+  .intents ul {
+    list-style: none; margin: var(--s-5) 0 0; padding: 0;
+    display: grid; gap: var(--s-3); grid-template-columns: repeat(2, 1fr);
+  }
+  @media (min-width: 56rem) { .intents ul { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 30rem) { .intents a { padding: var(--s-2); gap: var(--s-2); } .intents .ico { inline-size: 2.5rem; block-size: 2.5rem; } }
+  .intents a {
+    display: flex; align-items: center; gap: var(--s-3);
+    padding: var(--s-3); border-radius: var(--r-lg);
+    background: var(--c-surface); box-shadow: var(--shadow-1);
+    text-decoration: none; transition: box-shadow var(--t-fast);
+    &:hover { box-shadow: 0 0 0 2px var(--c), var(--shadow-1); }
+    .ico {
+      display: grid; place-items: center; flex: none;
+      inline-size: 3rem; block-size: 3rem; border-radius: var(--r-md);
+      background: var(--c); color: #fff;
+      :global(svg) { inline-size: 1.75rem; block-size: 1.75rem; }
+    }
+    .txt { display: grid; line-height: 1.25; min-inline-size: 0; }
+    strong { font-weight: var(--fw-black); }
+    .txt span { color: var(--c-ink-2); font-size: var(--fs-xs); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .intents .ico { transition: rotate var(--t-med) var(--ease-spring); }
+    .intents a:hover .ico { rotate: -8deg; }
+  }
+
+  .tags ul {
+    list-style: none; margin: var(--s-4) 0 0; padding: 0;
+    display: flex; gap: var(--s-2); overflow-x: auto; scrollbar-width: none;
+  }
+  @media (max-width: 63.99rem) { .tags ul { margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); } }
+  .tags a {
+    display: inline-flex; align-items: center; gap: var(--s-1); white-space: nowrap;
+    min-block-size: 2.5rem; padding-inline: var(--s-3);
+    border-radius: var(--r-pill); background: var(--c-surface-2);
+    text-decoration: none; font-weight: var(--fw-bold); font-size: var(--fs-sm); text-transform: capitalize;
+    transition: background-color var(--t-fast);
+    &:hover { background: var(--c-line); }
+    :global(svg) { inline-size: 1rem; block-size: 1rem; color: var(--c-ink-2); }
+    .n { margin-inline-start: var(--s-1); font-size: var(--fs-xs); color: var(--c-ink-2); }
+  }
+
+  .grownups {
+    display: grid; gap: var(--s-5); margin-block-start: var(--s-8);
+    padding: var(--s-6) var(--s-5); border-radius: var(--r-xl);
+    background: color-mix(in srgb, var(--c-accent) 10%, var(--c-surface));
+    h2 { font-size: var(--fs-xl); }
+    .intro p { margin-block-start: var(--s-2); color: var(--c-ink-2); max-inline-size: 60ch; }
+    ol { display: grid; gap: var(--s-3); list-style: none; margin: 0; padding: 0; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+    li { display: flex; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); border-radius: var(--r-lg); background: var(--c-surface); }
+    li p { color: var(--c-ink-2); font-size: var(--fs-sm); }
+    .n {
+      display: grid; place-items: center; flex: none; inline-size: 2.5rem; block-size: 2.5rem; border-radius: var(--r-pill);
+      background: var(--c-accent); color: var(--c-on-accent); font-weight: var(--fw-black); font-size: 1.25rem;
+    }
+  }
+</style>

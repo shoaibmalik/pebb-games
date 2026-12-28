@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+.vercel/
+public/play/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+# raw narrator masters stay local
+source-games/**/*.wav
+public/mediapipe/

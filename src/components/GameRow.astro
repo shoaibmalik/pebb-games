@@ -1,0 +1,89 @@
+---
+import GameTile from './GameTile.astro';
+import Icon, { type Props as IconProps } from './Icon.astro';
+import type { Game } from '../lib/games';
+
+interface Props {
+  id?: string; title: string; icon?: IconProps['name'];
+  games: Game[]; moreHref?: string; moreLabel?: string; eager?: boolean; badge?: string; hidden?: boolean;
+}
+const { id, title, icon, games, moreHref, moreLabel = 'View more', eager = false, badge, hidden = false } = Astro.props;
+const headingId = `${id ?? title.toLowerCase().replace(/\W+/g, '-')}-h`;
+---
+<section class="row-section" id={id} aria-labelledby={headingId} hidden={hidden} data-row>
+  <div class="row-head">
+    <h2 id={headingId}>{icon && <Icon name={icon} />}{title}</h2>
+    {moreHref && <a class="more" href={moreHref}>{moreLabel}<span class="visually-hidden"> {title}</span></a>}
+    <div class="arrows" data-arrows hidden>
+      <button type="button" data-dir="-1"><Icon name="chevron-left" /><span class="visually-hidden">Scroll {title} back</span></button>
+      <button type="button" data-dir="1"><Icon name="chevron" /><span class="visually-hidden">Scroll {title} forward</span></button>
+    </div>
+  </div>
+  <ul class="row" role="list" data-track>
+    {games.map((g, i) => <li><GameTile game={g} eager={eager && i < 4} badge={badge} /></li>)}
+  </ul>
+</section>
+
+<script>
+  // Arrow buttons appear only when a row overflows; they page the row by its visible width.
+  for (const row of document.querySelectorAll<HTMLElement>('[data-row]')) {
+    const track = row.querySelector<HTMLElement>('[data-track]')!;
+    const arrows = row.querySelector<HTMLElement>('[data-arrows]')!;
+    const [back, fwd] = arrows.querySelectorAll('button');
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => {
+      const over = track.scrollWidth > track.clientWidth + 4;
+      arrows.hidden = !over;
+      back.disabled = track.scrollLeft <= 4;
+      fwd.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+    };
+    arrows.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('button[data-dir]');
+      if (b) track.scrollBy({ left: Number(b.dataset.dir) * track.clientWidth * 0.9, behavior: still.matches ? 'auto' : 'smooth' });
+    });
+    track.addEventListener('scroll', update, { passive: true });
+    new ResizeObserver(update).observe(track);
+  }
+</script>
+
+<style>
+  .row-section { margin-block-start: var(--s-6); &[hidden] { display: none; } }
+  .row-head {
+    display: flex; align-items: center; gap: var(--s-3); margin-block-end: var(--s-3);
+    h2 {
+      display: flex; align-items: center; gap: var(--s-2);
+      font-size: var(--fs-lg); margin-inline-end: auto;
+      :global(svg) { inline-size: 1.4rem; block-size: 1.4rem; color: var(--c-accent); }
+    }
+  }
+  .more {
+    color: var(--c-brand-ink); font-weight: var(--fw-black); font-size: var(--fs-sm);
+    text-decoration: none; padding: var(--s-1) var(--s-3); border-radius: var(--r-pill);
+    &:hover { background: var(--c-surface-2); }
+  }
+  .arrows {
+    display: flex; gap: var(--s-1);
+    &[hidden] { display: none; }
+    button {
+      display: grid; place-items: center; inline-size: 2.5rem; block-size: 2.5rem;
+      border: 0; border-radius: var(--r-pill); background: var(--c-surface-2); cursor: pointer;
+      transition: background-color var(--t-fast), opacity var(--t-fast);
+      &:hover:not(:disabled) { background: var(--c-line); }
+      &:disabled { opacity: .35; cursor: default; }
+      :global(svg) { inline-size: 1.3rem; block-size: 1.3rem; }
+    }
+  }
+  @media (hover: none) { .arrows { display: none; } }
+  .row {
+    list-style: none; margin: 0; padding: var(--s-1) 0 var(--s-2);
+    display: grid; gap: var(--s-3);
+    grid-auto-flow: column; grid-auto-columns: clamp(9.5rem, 42vw, 13.5rem);
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    li { scroll-snap-align: start; }
+  }
+  @media (min-width: 40rem) { .row { grid-auto-columns: clamp(10rem, 22vw, 14rem); gap: var(--s-4); } }
+  @media (max-width: 63.99rem) {
+    .row { margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); }
+  }
+</style>

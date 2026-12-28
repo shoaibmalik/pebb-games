@@ -1,0 +1,36 @@
+{
+  "name": "pebblish-games",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build:games && astro dev",
+    "dev:games": "vite build -c vite.games.config.ts --watch",
+    "build": "npm run build:games && astro build",
+    "build:games": "node scripts/sync-mediapipe.mjs && vite build -c vite.games.config.ts && node scripts/mock-prototypes.mjs",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "playwright test",
+    "extract-audio": "node scripts/extract-audio.mjs",
+    "thumbs": "node scripts/build-thumbs.mjs",
+    "new-game": "node scripts/new-game.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^6.0.1",
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "astro": "^7.5.3",
+    "phaser": "^4.3.0",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.188.0",
+    "typescript": "^6.0.3"
+  }
+}

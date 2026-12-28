@@ -1,0 +1,19 @@
+{
+  "title": "__TITLE__",
+  "slug": "__SLUG__",
+  "description": "One line that tells a parent what the game is about.",
+  "category": "kids-move-and-learn",
+  "tags": [],
+  "ages": { "min": 2, "max": 5 },
+  "controls": ["camera", "mouse", "touch", "keyboard"],
+  "orientation": "landscape",
+  "status": "hidden",
+  "featured": false,
+  "dateAdded": "__DATE__",
+  "colour": "#7b5cff",
+  "gesture": "touch",
+  "howToPlay": ["Stand back so the camera can see your arms.", "Touch the star with your hand."],
+  "credits": [
+    { "what": "Placeholder artwork", "who": "Pebblish Games", "source": "Original", "licence": "Owned by Pebblish" }
+  ]
+}

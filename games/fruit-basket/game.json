@@ -1,0 +1,46 @@
+{
+  "title": "Fruit Basket",
+  "slug": "fruit-basket",
+  "description": "Step left and right to catch the fruit you hear.",
+  "category": "kids-move-and-learn",
+  "tags": [
+    "fruit",
+    "listening",
+    "stepping"
+  ],
+  "ages": {
+    "min": 2,
+    "max": 5
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-27",
+  "colour": "#38b000",
+  "gesture": "step",
+  "howToPlay": [
+    "Listen for the fruit to catch.",
+    "Step left and right to move the basket.",
+    "Catch five to fill the basket!"
+  ],
+  "credits": [
+    {
+      "what": "Narrator voice",
+      "who": "AI-generated (Google Gemini)",
+      "source": "Generated for Pebblish Games",
+      "licence": "Owner to confirm Google terms allow public use"
+    },
+    {
+      "what": "Placeholder artwork",
+      "who": "Pebblish Games",
+      "source": "Original",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}
