@@ -28,3 +28,12 @@ export function wingsAt(sx: number): LM[] {
   return lm;
 }
 export const VIEW = { W, H };
+
+/** Standing body centred at screen x (CSS px), shoulders raised by `lift` (normalised units) for jumps. */
+export function standAt(sx: number, lift = 0): LM[] {
+  const lm = base(), cx = toLx(sx), y = 0.42 - lift, half = 0.06;
+  lm[0] = { x: cx, y: 0.25 - lift, visibility: 0.99 };
+  lm[11] = { x: cx + half, y, visibility: 0.99 };
+  lm[12] = { x: cx - half, y, visibility: 0.99 };
+  return lm;
+}

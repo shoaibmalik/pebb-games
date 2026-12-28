@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>Rickshaw Rush</title>
+<style>
+:root{--ink:#2b1638;--cream:#fff4de;--red:#e23d3d;--gold:#ffc23d;--teal:#0f9d8a}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#f29a6b;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:var(--cream);user-select:none}
+canvas{display:block;position:fixed;inset:0;touch-action:none}
+.hud{position:fixed;inset:0;pointer-events:none;display:none}
+.pill{position:absolute;background:rgba(43,22,56,.78);border-radius:18px;padding:8px 16px;font-weight:800;font-size:clamp(14px,2.2vw,20px);backdrop-filter:blur(6px)}
+.pill small{display:block;font-size:11px;opacity:.7;letter-spacing:.12em;text-transform:uppercase}
+#cash{left:12px;top:12px;min-width:120px}#time{left:50%;top:12px;transform:translateX(-50%);text-align:center;min-width:96px}#speed{right:12px;top:12px;text-align:right;min-width:110px}
+#time.low{background:var(--red)}
+#job{left:50%;top:80px;transform:translateX(-50%);white-space:nowrap;text-align:center}
+.bar{height:8px;border-radius:6px;background:rgba(255,255,255,.2);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;width:0;border-radius:6px}
+#nitro i{background:linear-gradient(90deg,var(--teal),#7ff0d0)}#prog{background:var(--gold)}#comfort{background:#7fe07f}
+#pop{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-weight:900;font-size:clamp(22px,4.5vw,44px);text-shadow:0 3px 0 var(--ink),0 0 18px rgba(0,0,0,.45);opacity:0;white-space:nowrap}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px;background:linear-gradient(180deg,rgba(43,22,56,.15),rgba(43,22,56,.72))}
+h1{font-size:clamp(44px,10vw,104px);font-weight:900;line-height:.92;color:var(--gold);text-shadow:0 5px 0 var(--red),0 10px 0 var(--ink);letter-spacing:-.02em;transform:rotate(-3deg)}
+p{font-size:clamp(14px,2vw,19px);font-weight:700;max-width:560px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+button{font-family:inherit;font-weight:900;font-size:22px;line-height:1;border:0;border-radius:40px;padding:18px 46px;background:var(--red);color:var(--cream);box-shadow:0 6px 0 #9c1f2b;cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:0 2px 0 #9c1f2b}button:focus-visible{outline:4px solid var(--gold);outline-offset:4px}
+.keys{font-size:13px;opacity:.85}
+.touch{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));display:none;gap:12px;pointer-events:auto}
+.touch b{width:74px;height:74px;user-select:none;border-radius:50%;background:rgba(43,22,56,.6);display:grid;place-items:center;font-size:28px;border:3px solid rgba(255,244,222,.5);touch-action:none}
+#tl{left:16px}#tr{right:16px}
+#menu{justify-content:space-between;padding:4vh 20px 3vh;background:linear-gradient(180deg,rgba(43,22,56,.55),rgba(43,22,56,0) 36%,rgba(43,22,56,0) 62%,rgba(43,22,56,.8))}
+#menu .foot{display:flex;flex-direction:column;align-items:center;gap:12px}
+h1{margin-top:8px}
+@media (max-height:520px){#menu h1{font-size:40px}#menu p{font-size:13px}button{padding:12px 34px;font-size:18px}}
+@media (max-width:600px){.touch{gap:8px}#tl{left:8px}#tr{right:8px}.touch b{width:56px!important;height:56px!important}.pill{padding:6px 10px}#cash{min-width:88px}#speed{min-width:96px}#job{top:74px}#pop{white-space:normal;width:92vw;text-align:center}.keys{display:none}.touch b{width:64px;height:64px}}
+#turn{left:50%;top:154px;transform:translateX(-50%);white-space:nowrap;display:none;background:var(--teal);text-align:center}
+@media (max-width:600px){#turn{top:146px}}
+</style></head><body>
+<div class="hud" id="hud">
+  <div class="pill" id="cash"><small>Earned</small><span id="money">Rs 0</span></div>
+  <div class="pill" id="time"><small>Time</small><span id="secs">75</span></div>
+  <div class="pill" id="speed"><small>Speed · Boost</small><span id="kmh">0 km/h</span><div class="bar" id="nitro"><i></i></div></div>
+  <div class="pill" id="job"><span id="jobtext"></span><div class="bar"><i id="prog"></i></div><div class="bar" id="comfbar"><i id="comfort"></i></div></div>
+  <div id="pop"></div>
+  <div class="pill" id="turn"></div>
+  <div class="touch" id="tl"><b data-k="left">◀</b><b data-k="right">▶</b></div>
+  <div class="touch" id="tr"><b data-k="boost">⚡</b><b data-k="brake">▼</b><b data-k="gas">▲</b></div>
+</div>
+<div class="screen" id="menu">
+  <h1>Rickshaw<br>Rush</h1>
+  <div class="foot"><p>Stop inside the glowing rings to let passengers in and out, turn into their streets, and earn all you can before the clock runs out.</p>
+  <button id="go">Start driving</button>
+  <p class="keys">Accelerate ↑ · Brake / reverse ↓ · Steer ← → (hold at a junction to turn) · Boost Space · Horn H · Mute M · Pause P</p></div>
+</div>
+<div class="screen" id="over" style="display:none">
+  <h1 style="font-size:clamp(36px,7vw,72px)">Shift over!</h1>
+  <p id="result"></p>
+  <button id="again">Drive again</button>
+</div>
+<script type="module" src="./main.js"></script>
+</body></html>

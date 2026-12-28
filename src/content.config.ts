@@ -23,7 +23,8 @@ export const gameSchema = z
     featured: z.boolean().default(false),
     dateAdded: z.iso.date({ message: 'dateAdded must be YYYY-MM-DD' }),
     colour: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'colour must be a hex colour like #3a86ff'),
-    gesture: z.enum(['touch', 'wave', 'step', 'wings', 'reach', 'jump']),
+    // the body move pictured on the game page (camera games only)
+    gesture: z.enum(['touch', 'wave', 'step', 'wings', 'reach', 'jump']).optional(),
     howToPlay: z.array(z.string()).min(1).max(4),
     credits: z
       .array(z.object({ what: z.string(), who: z.string(), source: z.string(), licence: z.string() }))

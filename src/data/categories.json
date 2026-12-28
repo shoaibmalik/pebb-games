@@ -5,5 +5,12 @@
     "short": "Move & Learn",
     "description": "Camera games for ages 2 to 5. Big arm and body moves, a friendly narrator, and no reading needed.",
     "colour": "#ff7a45"
+  },
+  {
+    "slug": "action-and-skill",
+    "title": "Action and Skill",
+    "short": "Action & Skill",
+    "description": "Games for ages 12 and up. Quick reflexes, smart moves and a best score to beat, with keyboard, mouse or touch.",
+    "colour": "#7a4bd0"
   }
 ]

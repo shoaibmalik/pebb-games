@@ -48,4 +48,4 @@ export const controlLabel: Record<string, string> = {
   keyboard: 'Keyboard',
 };
 
-export const agesLabel = (g: Game) => `Ages ${g.ages.min}–${g.ages.max}`;
+export const agesLabel = (g: Game) => (g.ages.max >= 18 ? `Ages ${g.ages.min}+` : `Ages ${g.ages.min}–${g.ages.max}`);

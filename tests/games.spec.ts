@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { handAt, wingsAt, VIEW } from './poses';
+import { handAt, wingsAt, standAt, VIEW } from './poses';
 
 declare global { interface Window { __pebblish: any; __game: any } }
 
@@ -99,4 +99,152 @@ test('Bubble Pop: only one bubble pops while the narrator is talking', async ({ 
     await page.waitForTimeout(40);
   }
   expect(await page.evaluate(() => window.__game.popped())).toBe(1);
+});
+
+const state = (page: Page) => page.evaluate(() => window.__pebblish.state);
+
+test('Animal Wake-Up: waving wakes 8 animals over 4 pages, no errors', async ({ page }) => {
+  const errors = watchErrors(page);
+  await startGame(page, 'animal-wake-up', 'camera');
+  const deadline = Date.now() + 100_000;
+  let side = 1;
+  while (Date.now() < deadline && (await state(page)) !== 'done') {
+    const a = (await page.evaluate(() => window.__game.animals())).find((o: any) => !o.awake);
+    // wave side to side over the first sleeping animal
+    if (a) { side = -side; await setPose(page, handAt(a.x + side * 50, a.y)); }
+    await page.waitForTimeout(60);
+  }
+  expect(await state(page)).toBe('done');
+  expect(await page.evaluate(() => window.__game.woke())).toBe(8);
+  expect(await page.evaluate(() => window.__game.page())).toBe(3);
+  expect(errors).toEqual([]);
+});
+
+test('Animal Wake-Up: tapping wakes an animal (no camera)', async ({ page }) => {
+  const errors = watchErrors(page);
+  await startGame(page, 'animal-wake-up', 'pointer');
+  await page.waitForTimeout(1500); // intro line
+  const [a] = await page.evaluate(() => window.__game.animals());
+  await page.mouse.click(a.x, a.y);
+  await page.waitForFunction(() => window.__game.woke() === 1, null, { timeout: 5000 });
+  expect(errors).toEqual([]);
+});
+
+test('Apple Picking: picks 5 apples with a scripted hand, no errors', async ({ page }) => {
+  const errors = watchErrors(page);
+  await startGame(page, 'apple-picking', 'camera');
+  const deadline = Date.now() + 100_000;
+  while (Date.now() < deadline && (await state(page)) !== 'done') {
+    const t = await page.evaluate(() => window.__game.target());
+    if (t && !t.fall) await setPose(page, t.held ? handAt(VIEW.W / 2, VIEW.H * 0.85) : handAt(t.x, t.y));
+    await page.waitForTimeout(80);
+  }
+  expect(await state(page)).toBe('done');
+  expect(await page.evaluate(() => window.__game.got())).toBe(5);
+  expect(errors).toEqual([]);
+});
+
+test('Apple Picking: the held apple stays with its hand when the other hand goes higher', async ({ page }) => {
+  await startGame(page, 'apple-picking', 'camera');
+  await page.waitForFunction(() => !!window.__game.target());
+  const t = await page.evaluate(() => window.__game.target());
+  await setPose(page, handAt(t.x, t.y));
+  await page.waitForFunction(() => window.__game.target()?.held, null, { timeout: 5000 });
+  // left wrist (holding) at mid height; right wrist raised high on the other side
+  const lm = handAt(VIEW.W * 0.3, VIEW.H * 0.5);
+  lm[16] = lm[20] = { x: 0.3, y: 0.05, visibility: 0.99 };
+  for (let i = 0; i < 15; i++) { await setPose(page, lm); await page.waitForTimeout(60); }
+  const now = await page.evaluate(() => window.__game.target());
+  expect(Math.abs(now.x - VIEW.W * 0.3)).toBeLessThan(120);
+  expect(Math.abs(now.y - VIEW.H * 0.5)).toBeLessThan(120);
+});
+
+test('Fruit Basket: catches 4 rounds of 5 by stepping, no errors', async ({ page }) => {
+  test.setTimeout(240_000); // real-time game: 20 catches at one wanted fruit every 4.8 s
+  const errors = watchErrors(page);
+  await startGame(page, 'fruit-basket', 'camera');
+  const deadline = Date.now() + 220_000;
+  while (Date.now() < deadline && (await state(page)) !== 'done') {
+    const fs = await page.evaluate(() => window.__game.fruits());
+    const f = fs.filter((o: any) => o.want).sort((a: any, b: any) => b.y - a.y)[0];
+    // goal = W/2 + (bodyX - W/2) * 1.5; stand where the basket should go (centre if nothing to catch)
+    const x = f ? f.x : VIEW.W / 2;
+    await setPose(page, standAt(VIEW.W / 2 + (x - VIEW.W / 2) / 1.5));
+    await page.waitForTimeout(80);
+  }
+  expect(await state(page)).toBe('done');
+  expect(await page.evaluate(() => window.__game.caught())).toBe(20);
+  expect(errors).toEqual([]);
+});
+
+test('Puddle Jumping: 8 jumps make 8 splashes, no errors', async ({ page }) => {
+  const errors = watchErrors(page);
+  await startGame(page, 'puddle-jumping', 'camera');
+  for (let i = 0; i < 30; i++) { await setPose(page, standAt(VIEW.W / 2)); await page.waitForTimeout(80); } // settle
+  const deadline = Date.now() + 90_000;
+  while (Date.now() < deadline && (await state(page)) !== 'done') {
+    for (let i = 0; i < 5; i++) { await setPose(page, standAt(VIEW.W / 2, 0.1)); await page.waitForTimeout(50); }
+    for (let i = 0; i < 12; i++) { await setPose(page, standAt(VIEW.W / 2)); await page.waitForTimeout(50); }
+  }
+  expect(await state(page)).toBe('done');
+  expect(await page.evaluate(() => window.__game.splashes())).toBe(8);
+  expect(errors).toEqual([]);
+});
+
+test('Puddle Jumping: Space makes a splash (adult helper)', async ({ page }) => {
+  await startGame(page, 'puddle-jumping', 'pointer');
+  await page.waitForTimeout(1000);
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.__game.splashes() === 1, null, { timeout: 5000 });
+});
+
+// ---- 12+ games: they bring their own menus, so drive them through their own test hooks ----
+test('Rickshaw Rush: drive, pick up a passenger, no errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/play/rickshaw-rush/');
+  await page.getByRole('button', { name: 'Start driving' }).click();
+  const s = await page.evaluate(() => {
+    const g = (window as any).__game; (window as any).HOLD = true;
+    g.keys.gas = true;
+    // drive until a passenger is waiting, then stop in their ring
+    for (let i = 0; i < 3000 && g.s.job?.phase !== 'wait'; i++) g.step(1);
+    g.keys.gas = false;
+    const ring = g.pickRing;
+    for (let i = 0; i < 4000 && !g.s.busy && g.s.job?.phase !== 'ride'; i++) {
+      const dz = -ring.position.z, dx = ring.position.x - g.s.x;
+      // ease off in proportion to the distance left; back up (hold brake) if we overshoot
+      const want = dz > 0 ? Math.min(17, dz * 0.8) : -2;
+      g.keys.gas = g.s.speed < want - 1; g.keys.brake = g.s.speed > want + 1 || (dz < -1.5 && g.s.speed <= 0);
+      g.keys.right = dx > 1.5; g.keys.left = dx < -1.5;
+      g.step(1);
+    }
+    for (const k of ['gas', 'brake', 'left', 'right']) g.keys[k] = false;
+    for (let i = 0; i < 120 && g.s.job?.phase !== 'ride'; i++) g.step(1);
+    return { state: g.s.state, dist: g.s.dist, phase: g.s.job?.phase };
+  });
+  expect(s.state).toBe('play');
+  expect(s.dist).toBeGreaterThan(50);
+  expect(s.phase).toBe('ride');
+  expect(errors).toEqual([]);
+});
+
+test('Kite Fight: flying into a rival cuts a kite, no errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/play/kite-fight/');
+  await page.getByRole('button', { name: 'Fly your kite' }).click();
+  const s = await page.evaluate(() => {
+    const k = (window as any).__kf; (window as any).HOLD = true;
+    // chase the first rival's string and hold PULL (they mostly fly STEADY)
+    for (let i = 0; i < 60 * 90 && k.s.cuts === 0 && k.s.lives > 0; i++) {
+      const r = k.s.rivals[0];
+      if (r) { k.input.tx = (r.x + r.ax) / 2; k.input.ty = (r.y + r.ay) / 2 - 40; }
+      k.input.mouseP = k.s.me && !k.s.me.tired;
+      k.step(1);
+    }
+    return { cuts: k.s.cuts, state: k.s.state };
+  });
+  expect(s.cuts).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
 });

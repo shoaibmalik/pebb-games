@@ -1,0 +1,23 @@
+{
+  "title": "Kite Fight",
+  "slug": "kite-fight",
+  "description": "Cross strings with rival kite flyers over the rooftops and cut them loose. Pick the right move to win each duel.",
+  "category": "action-and-skill",
+  "tags": ["strategy", "timing", "high score"],
+  "ages": { "min": 12, "max": 18 },
+  "controls": ["mouse", "touch", "keyboard"],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#8a4f96",
+  "howToPlay": [
+    "Steer your kite with the mouse, a finger or the arrow keys.",
+    "Cross your string over a rival's to start a duel.",
+    "While the strings touch: PULL beats STEADY, STEADY beats LOOSE, LOOSE beats PULL.",
+    "Cut kites to earn coins, then buy new kite designs in the shop."
+  ],
+  "credits": [
+    { "what": "Game, artwork and sound", "who": "Pebblish Games", "source": "Original, supplied by the owner", "licence": "Owned by Pebblish" }
+  ]
+}

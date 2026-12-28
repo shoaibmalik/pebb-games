@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="robots" content="noindex"><title>Kite Fight</title>
+<style>
+:root{--ink:#24103a;--cream:#fff3dc;--red:#e8424a;--gold:#ffc23d;--teal:#0e9c8c}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#3b2a66;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:var(--cream);user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh;text-align:center;padding:16px;background:rgba(36,16,58,.55);overflow:auto}
+h1{font-size:clamp(48px,11vmin,110px);line-height:.95;font-weight:900;color:var(--gold);text-shadow:0 5px 0 var(--red),0 10px 0 var(--ink);transform:rotate(-3deg)}
+p{font-size:clamp(14px,2.3vmin,19px);font-weight:700;max-width:600px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+.moves{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.moves div{background:rgba(36,16,58,.85);border-radius:14px;padding:8px 14px;font-weight:800;font-size:clamp(13px,2vmin,16px)}
+button{font-family:inherit;font-weight:900;border:0;cursor:pointer;color:var(--cream)}
+.big{font-size:22px;border-radius:40px;padding:16px 46px;background:var(--red);box-shadow:0 6px 0 #9d2233}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #9d2233}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+#shop{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#shop button{background:rgba(36,16,58,.85);border:3px solid transparent;border-radius:16px;padding:6px 8px;font-size:12px;min-width:76px}
+#shop button.on{border-color:var(--gold)}#shop canvas{position:static;width:44px;height:52px;display:block;margin:0 auto 2px}
+.touch{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;display:none;place-items:center;font-size:17px;border:3px solid rgba(255,243,220,.6);touch-action:none}
+#bPull{right:14px;background:rgba(232,66,74,.85)}#bLoose{left:14px;background:rgba(14,156,140,.85)}
+.keys{font-size:13px;opacity:.85}
+@media (max-height:560px){h1{font-size:40px}p,.keys{font-size:12px}.big{font-size:17px;padding:10px 30px}.screen{gap:8px}#shop canvas{width:28px;height:33px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<button class="touch" id="bLoose">LOOSE</button><button class="touch" id="bPull">PULL</button>
+<div class="screen" id="menu">
+  <h1>Kite Fight</h1>
+  <p>Cross your string with a rival's and cut their kite loose. Pick the right move while the strings are touching.</p>
+  <div class="moves"><div style="color:#ff9aa0">PULL beats STEADY</div><div style="color:#ffe08a">STEADY beats LOOSE</div><div style="color:#7ff0dc">LOOSE beats PULL</div></div>
+  <div id="shop"></div>
+  <button class="big" id="go">Fly your kite</button>
+  <p class="keys">Mouse or finger steers · Hold click or Space to PULL · Hold right-click or Shift for LOOSE · Arrows also steer · M mute · P pause</p>
+</div>
+<div class="screen" id="over" style="display:none"><h1>All kites gone!</h1><p id="result"></p><button class="big" id="again">Fly again</button><button class="big" id="home" style="background:var(--teal);box-shadow:none">Kite shop</button></div>
+<script type="module" src="./main.js"></script>
+</body></html>

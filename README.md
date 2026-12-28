@@ -46,7 +46,7 @@ src/
   components/          Player, GameTile, GameRow, GestureArt, Icon, Logo
   pages/               home, games/[slug], category/[slug], search
 scripts/               audio extraction, art and thumbnails, MediaPipe copy, new-game
-source-games/          the original prototypes; the four not yet rebuilt are served from here until phase 4
+source-games/          the original prototypes (reference only; every game is rebuilt, nothing is served from here)
 docs/                  build brief, phase 1 review and game specs
 ```
 

@@ -1,0 +1,24 @@
+{
+  "title": "Rickshaw Rush",
+  "slug": "rickshaw-rush",
+  "description": "Drive a painted rickshaw through a busy bazaar. Pick up passengers, take the right turns and beat the clock.",
+  "category": "action-and-skill",
+  "tags": ["driving", "3d", "high score"],
+  "ages": { "min": 12, "max": 18 },
+  "controls": ["keyboard", "touch"],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#e23d3d",
+  "howToPlay": [
+    "Hold ↑ to drive and ← → to steer. On a phone, use the buttons on screen.",
+    "Stop inside the gold ring to pick up a passenger, then turn into the street they ask for.",
+    "Stop in the green ring to drop them off. Quick, smooth rides earn bigger tips.",
+    "Each crash costs 3 seconds. Space boosts, H honks traffic out of your lane."
+  ],
+  "credits": [
+    { "what": "Game, 3D models and sound", "who": "Pebblish Games", "source": "Original, supplied by the owner", "licence": "Owned by Pebblish" },
+    { "what": "3D engine", "who": "three.js authors", "source": "https://threejs.org", "licence": "MIT" }
+  ]
+}

@@ -8,7 +8,7 @@ export class PointerInput {
   down = false;
   /** set once per press; games read and clear it with takeTap() */
   private tapped = false;
-  private seen = 0;
+  private seen = -Infinity; // never used yet (0 would count as "just used" for the first 2.5 s after load)
 
   constructor(private cameraMode: () => boolean) {
     addEventListener('pointermove', (e) => {

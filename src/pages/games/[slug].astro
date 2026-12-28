@@ -14,7 +14,10 @@ export async function getStaticPaths() {
 interface Props { game: Game; all: Game[] }
 const { game, all } = Astro.props;
 const cat = categoryOf(game.category);
-const more = popularOrder(all.filter((g) => g.slug !== game.slug));
+// games from the same category first (toddler games next to toddler games, 12+ next to 12+)
+const others = popularOrder(all.filter((g) => g.slug !== game.slug));
+const more = [...others.filter((g) => g.category === game.category), ...others.filter((g) => g.category !== game.category)];
+const camera = game.controls.includes('camera');
 const gestureWords = {
   touch: 'Reach out and touch',
   wave: 'Wave your hand',
@@ -27,13 +30,18 @@ const controlHelp: Record<string, string> = {
   camera: 'Move in front of the camera',
   mouse: 'Move and click the mouse',
   touch: 'Tap and drag on the screen',
-  keyboard: 'Arrow keys or a TV remote',
+  keyboard: camera ? 'Arrow keys or a TV remote' : 'Arrow keys and the keys shown in the game',
 };
 const faq = [
   { q: 'Is my child being recorded?', a: 'No. The camera picture is processed inside your browser to find arm and body positions. It is never recorded, stored or uploaded.' },
   { q: 'What if we have no camera?', a: 'Choose “Play with mouse or touch”. Every game can be played by tapping or with a mouse.' },
   { q: 'How long should we play?', a: 'Each game takes about five minutes and ends on its own. We suggest 10–15 minutes in total, with a grown-up nearby.' },
   { q: 'Which devices work?', a: 'A laptop, tablet or phone with a recent Chrome, Edge, Safari or Firefox. A laptop or TV-sized screen with a webcam works best.' },
+];
+const faqOlder = [
+  { q: 'Do I need an account?', a: 'No. Just press Play. Your best score and anything you unlock are saved in this browser only.' },
+  { q: 'Which devices work?', a: 'A laptop or desktop with a keyboard plays best. Phones and tablets show touch buttons on screen; turn the device sideways.' },
+  { q: 'How do I pause or stop?', a: 'Press P to pause and M to mute. Esc, or the Stop button under the game, closes it.' },
 ];
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -79,11 +87,13 @@ const jsonLd = {
     <section class="panel about" aria-labelledby="about-h" style={`--tile:${game.colour}`}>
       <h2 id="about-h">About {game.title}</h2>
       <p class="lede">{game.description}</p>
-      <div class="how">
-        <div class="art">
-          <GestureArt gesture={game.gesture} colour={game.colour} label={`Picture: ${gestureWords[game.gesture]}`} />
-          <p class="move">{gestureWords[game.gesture]}</p>
-        </div>
+      <div class:list={['how', { 'no-art': !game.gesture }]}>
+        {game.gesture && (
+          <div class="art">
+            <GestureArt gesture={game.gesture} colour={game.colour} label={`Picture: ${gestureWords[game.gesture]}`} />
+            <p class="move">{gestureWords[game.gesture]}</p>
+          </div>
+        )}
         <div>
           <h3>How to play</h3>
           <ol class="steps">{game.howToPlay.map((s) => <li>{s}</li>)}</ol>
@@ -99,6 +109,7 @@ const jsonLd = {
     </section>
 
     <section class="panel tips" aria-labelledby="tips-h">
+      {camera ? (<>
       <h2 id="tips-h">Camera tips for grown-ups</h2>
       <ul role="list" class="tiplist">
         <li><Icon name="ruler" /><span>Stand your child about <strong>2 metres (6 feet)</strong> from the camera.</span></li>
@@ -108,8 +119,11 @@ const jsonLd = {
       </ul>
 
       <h2 class="faq-h">Questions from grown-ups</h2>
+      </>) : (
+      <h2 id="tips-h">Questions</h2>
+      )}
       <div class="faq">
-        {faq.map((f) => (
+        {(camera ? faq : faqOlder).map((f) => (
           <details>
             <summary>{f.q}</summary>
             <p>{f.a}</p>
@@ -157,7 +171,7 @@ const jsonLd = {
 
   .how { display: grid; gap: var(--s-4); align-items: center; margin-block-start: var(--s-4); }
   .how h3 { margin-block-start: 0; }
-  @media (min-width: 36rem) { .how { grid-template-columns: minmax(9rem, 13rem) 1fr; } }
+  @media (min-width: 36rem) { .how:not(.no-art) { grid-template-columns: minmax(9rem, 13rem) 1fr; } }
   .how .art {
     inline-size: 100%; max-inline-size: 14rem; justify-self: center;
     display: grid; gap: var(--s-2); justify-items: center;

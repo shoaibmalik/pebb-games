@@ -31,3 +31,18 @@ for (const [label, mode] of [['mouse or touch', 'pointer'], ['camera', 'camera']
     expect(errors).toEqual([]);
   });
 }
+
+test('12+ game: Play opens it straight away (no camera step), its page has no camera tips, Esc stops it', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/games/kite-fight/');
+  await expect(page.getByText('Action and Skill').first()).toBeVisible();
+  await expect(page.getByText('Ages 12+').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Camera tips for grown-ups' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const frame = page.frameLocator('iframe[title="Kite Fight game"]');
+  await expect(frame.getByRole('button', { name: 'Fly your kite' })).toBeVisible();
+  await frame.locator('body').press('Escape');
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

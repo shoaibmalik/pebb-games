@@ -4,6 +4,7 @@ import GameRow from '../components/GameRow.astro';
 import GameTile from '../components/GameTile.astro';
 import Icon from '../components/Icon.astro';
 import intents from '../data/intents.json';
+import popular from '../data/popular.json';
 import { getLiveGames, popularOrder, activeCategories } from '../lib/games';
 
 const games = await getLiveGames();
@@ -19,7 +20,7 @@ const tags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0
 ---
 <Base
   title="Pebblish Games"
-  description="Free move-and-learn browser games for children aged 2 to 5. Play with big arm and body moves in front of your camera. No ads, no accounts."
+  description="Free browser games: camera move-and-learn games for ages 2 to 5, and action and skill games for ages 12 and up. No ads, no accounts."
   current="home"
   ogImage={featured.thumb.src}
 >
@@ -61,7 +62,7 @@ const tags = [...tagCounts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0
   </template>
 
   <GameRow id="new" title="New games" icon="sparkle" games={games} badge="New" eager moreHref="/search/" moreLabel="All games" />
-  <GameRow id="popular" title="Popular with little movers" icon="heart" games={popularOrder(games)} />
+  <GameRow id="popular" title="Popular with little movers" icon="heart" games={popularOrder(games.filter((g) => popular.order.includes(g.slug)))} />
   {cats.map((c) => (
     <GameRow title={c.title} icon="shapes" games={games.filter((g) => g.category === c.slug)} moreHref={`/category/${c.slug}/`} />
   ))}
