@@ -1,0 +1,45 @@
+{
+  "title": "Falcon Valley",
+  "slug": "falcon-valley",
+  "description": "Fly seven aircraft on fifteen missions across a 3D valley: mail runs, firefighting, rescues, night landings and free flight.",
+  "category": "simulators",
+  "tags": [
+    "flying",
+    "3d",
+    "missions"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "mouse",
+    "touch"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#4a90e2",
+  "howToPlay": [
+    "Start the engine (I), release the brake (B) and push the power up (W).",
+    "Pull up with ↑ once you are fast enough, then fly through the gold rings.",
+    "Follow the white squares down, add flaps and flare gently just above the runway.",
+    "The gold tip always points at the next control to press."
+  ],
+  "credits": [
+    {
+      "what": "Game, 3D models and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}

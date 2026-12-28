@@ -26,5 +26,12 @@
     "short": "Create & Design",
     "description": "Games for ages 12 and up. Design, decorate and show off what you make.",
     "colour": "#d63aa0"
+  },
+  {
+    "slug": "simulators",
+    "title": "Simulators",
+    "short": "Simulators",
+    "description": "Games for ages 12 and up. Learn to drive and fly step by step, with a coach that points at the next control.",
+    "colour": "#2fbf8f"
   }
 ]

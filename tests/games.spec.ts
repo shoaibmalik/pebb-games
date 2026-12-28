@@ -271,3 +271,21 @@ for (const [slug, start, running] of older) {
     expect(errors).toEqual([]);
   });
 }
+
+// The two simulators start from a menu, then a briefing screen
+for (const [slug, pick, go, running] of [
+  ['driving-test', '#list button', '[data-a="learn"]', 'window.__dt.state==="run"'],
+  ['falcon-valley', '#list .m', '[data-a="go"]', 'window.__fv.state==="run"'],
+] as const) {
+  test(`${slug}: opens a course from its menu and runs with no errors`, async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`/play/${slug}/`);
+    await page.locator(pick).first().click({ timeout: 60_000 });
+    await page.locator(go).first().click();
+    await page.waitForFunction(running, null, { timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    expect(errors).toEqual([]);
+  });
+}

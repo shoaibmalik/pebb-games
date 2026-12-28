@@ -1,0 +1,45 @@
+{
+  "title": "Driving Test Simulator",
+  "slug": "driving-test",
+  "description": "Practise the L track, S bend, parallel and garage parking and a town road with signals, then take the test.",
+  "category": "simulators",
+  "tags": [
+    "driving",
+    "3d",
+    "road rules"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "mouse",
+    "touch"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-28",
+  "colour": "#d9822b",
+  "howToPlay": [
+    "Fasten the belt (K), start the engine (I) and select D (F) or R.",
+    "Steer with the arrow keys or drag the wheel, and hold the pedals to go and stop.",
+    "Practice shows the route and a gold tip on the next control. The test hides them.",
+    "Score 80 out of 100 to pass. Cones, lines, signals and speed all count."
+  ],
+  "credits": [
+    {
+      "what": "Game, 3D models and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}
