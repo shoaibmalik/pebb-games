@@ -1,0 +1,52 @@
+{
+  "title": "Break and Run",
+  "slug": "break-and-run",
+  "description": "Open a snooker club in Pindi or Islamabad. Rent a hall, fit it out, set your rates and earn back every rupee within 24 months.",
+  "category": "missions",
+  "no": 19,
+  "line": "Open a snooker club in Pindi or Islamabad.",
+  "how": "Rent a hall, fit it out, set your rates and earn back every rupee within 24 months.",
+  "keys": [
+    [
+      "Click or tap",
+      "Every choice"
+    ]
+  ],
+  "art": [
+    "balls",
+    "stripes",
+    "leaf"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#3d7d3a",
+  "howToPlay": [
+    "Rent a hall, fit it out, set your rates and earn back every rupee within 24 months."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "title": "Wrecking Crew",
+  "slug": "wrecking-crew",
+  "description": "Bring it down. Spare the green houses. Swing the ball in rhythm to demolish the marked buildings without hurting the neighbours.",
+  "category": "missions",
+  "no": 17,
+  "line": "Bring it down. Spare the green houses.",
+  "how": "Swing the ball in rhythm to demolish the marked buildings without hurting the neighbours.",
+  "keys": [
+    [
+      "A D",
+      "Swing"
+    ],
+    [
+      "W S",
+      "Boom"
+    ],
+    [
+      "Arrows",
+      "Drive"
+    ],
+    [
+      "R F",
+      "Cable"
+    ],
+    [
+      "C",
+      "View"
+    ]
+  ],
+  "art": [
+    "crane",
+    "checks",
+    "must"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#eeb02b",
+  "howToPlay": [
+    "Swing the ball in rhythm to demolish the marked buildings without hurting the neighbours."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}

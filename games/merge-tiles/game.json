@@ -1,0 +1,46 @@
+{
+  "title": "Merge Tiles",
+  "slug": "merge-tiles",
+  "description": "Slide, merge, reach 2048. Equal tiles merge when they meet.",
+  "category": "puzzle",
+  "no": 30,
+  "line": "Slide, merge, reach 2048.",
+  "how": "Equal tiles merge when they meet.",
+  "keys": [
+    [
+      "Swipe or arrows",
+      "Slide"
+    ]
+  ],
+  "art": [
+    "tiles",
+    "rays",
+    "red"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#d63a22",
+  "howToPlay": [
+    "Equal tiles merge when they meet."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

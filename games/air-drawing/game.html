@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Air Drawing Puzzle</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#123;color:#fff}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  #menu{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;background:#0b1826e6;text-align:center;padding:24px}
+  #menu[hidden]{display:none}
+  h1{margin:0;font-size:2.5rem}
+  p{margin:0;max-width:34rem;line-height:1.5}
+  button{font:600 1rem system-ui;padding:12px 24px;border:0;border-radius:8px;background:#ffc53d;color:#222;cursor:pointer}
+  button.alt{background:#dbe7f3}
+  button:disabled{opacity:.6;cursor:wait}
+  video{position:fixed;right:12px;bottom:12px;width:180px;border-radius:8px;transform:scaleX(-1);border:2px solid #fff}
+  video.off{display:none}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Shape tracing game"></canvas>
+<video id="v" class="off" playsinline muted></video>
+<div id="menu">
+  <h1>Air Drawing</h1>
+  <p id="msg" role="status">Trace 5 shapes. Pinch your thumb and index finger to draw, open them to stop. You can rest at any time and carry on. Press C to clear a shape. Without a camera, drag with the mouse.</p>
+  <button id="cam">Play with camera</button>
+  <button id="mouse" class="alt">Play with keys or mouse</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $('c'), ctx = canvas.getContext('2d'), video = $('v'), menu = $('menu'), msg = $('msg'), camBtn = $('cam'), mouseBtn = $('mouse');
+let W, H, level = 0, stars = 0, state = 'draw', timer = 0, ink = [], pen = false, down = false, covered = 0, note = '', playing = false;
+let useCam = false, tracker, seen = false, lastVideoTime = -1, audio;
+
+function resize() {
+  W = innerWidth; H = innerHeight;
+  canvas.width = W * devicePixelRatio; canvas.height = H * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+function beep(f, dur) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(.15, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + dur);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + dur);
+}
+
+// Shape corners in a box from -1 to 1.
+const polar = (n, r) => Array.from({length: n + 1}, (_, k) => [Math.sin(k * 2 * Math.PI / n) * r(k), -Math.cos(k * 2 * Math.PI / n) * r(k)]);
+const shapes = [
+  ['Triangle', polar(3, () => 1)],
+  ['Square', [[-.8, -.8], [.8, -.8], [.8, .8], [-.8, .8], [-.8, -.8]]],
+  ['Circle', polar(40, () => .9)],
+  ['House', [[-.7, .9], [-.7, -.1], [0, -.9], [.7, -.1], [.7, .9], [-.7, .9]]],
+  ['Star', polar(10, k => k % 2 ? .42 : 1)]
+];
+let guide = [];
+
+// Turn the corners into evenly spaced points, in screen pixels.
+function build() {
+  const size = Math.min(W, H) * .32, pts = shapes[level][1].map(([x, y]) => ({x: W / 2 + x * size, y: H / 2 + y * size}));
+  guide = [];
+  pts.slice(1).forEach((b, i) => {
+    const a = pts[i], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 8);
+    for (let k = 0; k < n; k++) guide.push({x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n, hit: false});
+  });
+}
+
+function clearInk(message = '') { ink = []; covered = 0; note = message; down = false; build(); }
+addEventListener('resize', () => { if (playing && state === 'draw') clearInk(); });
+
+function start() {
+  level = stars = 0; state = 'draw'; pen = false; playing = true; menu.hidden = true; clearInk();
+}
+
+function end() {
+  playing = false; menu.hidden = false;
+  msg.textContent = `Puzzle complete. You earned ${stars} of ${shapes.length * 3} stars.`;
+  camBtn.textContent = 'Play again with camera'; mouseBtn.textContent = 'Play again with mouse';
+}
+
+async function initCamera() {
+  if (!tracker) {
+    const base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
+    const {HandLandmarker, FilesetResolver} = await import(base + '/vision_bundle.mjs');
+    const files = await FilesetResolver.forVisionTasks(base + '/wasm');
+    tracker = await HandLandmarker.createFromOptions(files, {
+      baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},
+      runningMode: 'VIDEO', numHands: 1
+    });
+  }
+  if (!video.srcObject) {
+    video.srcObject = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}});
+    await video.play();
+    video.classList.remove('off');
+  }
+}
+
+const reach = () => Math.max(24, Math.min(W, H) * .045);
+
+function addPoint(x, y) {
+  if (!playing || state !== 'draw') return;
+  const last = down && ink[ink.length - 1];
+  const steps = last ? Math.max(1, Math.ceil(Math.hypot(x - last.x, y - last.y) / 8)) : 1;
+  for (let k = 1; k <= steps; k++) {
+    const p = last ? {x: last.x + (x - last.x) * k / steps, y: last.y + (y - last.y) * k / steps, start: false} : {x, y, start: true};
+    p.good = false;
+    for (const g of guide) if (Math.hypot(g.x - p.x, g.y - p.y) < reach()) { g.hit = true; p.good = true; }
+    ink.push(p);
+  }
+  down = true;
+  covered = guide.filter(g => g.hit).length / guide.length;
+  if (covered < .92) return;
+  const neat = ink.filter(p => p.good).length / ink.length;
+  if (neat < .5) return clearInk('Too much scribble. Try again');
+  const got = neat > .9 ? 3 : neat > .75 ? 2 : 1;
+  stars += got; state = 'done'; timer = 2.5; note = '★'.repeat(got) + '☆'.repeat(3 - got); beep(900, .4);
+}
+
+const cursor = {x: -99, y: -99};
+function readHand(now) {
+  if (video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime;
+  const hand = tracker.detectForVideo(video, now).landmarks[0];
+  seen = !!hand;
+  if (!hand) { pen = down = false; return; }
+  const d = (a, b) => Math.hypot((hand[a].x - hand[b].x) * video.videoWidth, (hand[a].y - hand[b].y) * video.videoHeight);
+  // Two thresholds stop the pen flickering on and off.
+  const gap = d(4, 8) / d(0, 9);
+  if (gap < .3) pen = true; else if (gap > .5) pen = down = false;
+  // The pen is midway between thumb and index tips. x is mirrored.
+  const fit = v => Math.min(1, Math.max(0, (v - .25) / .5));
+  const x = fit(1 - (hand[4].x + hand[8].x) / 2) * W, y = fit((hand[4].y + hand[8].y) / 2) * H;
+  if (cursor.x < 0) { cursor.x = x; cursor.y = y; }
+  cursor.x += (x - cursor.x) * .45; cursor.y += (y - cursor.y) * .45;
+  if (pen) addPoint(cursor.x, cursor.y);
+}
+
+function text(s, x, y, align = 'left') {
+  ctx.font = '700 24px system-ui'; ctx.textAlign = align;
+  ctx.lineWidth = 4; ctx.strokeStyle = '#0008'; ctx.strokeText(s, x, y);
+  ctx.fillStyle = '#fff'; ctx.fillText(s, x, y);
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (useCam && tracker && video.readyState >= 2) readHand(now);
+  if (playing && state === 'done') {
+    timer -= dt;
+    if (timer <= 0 && !pen) {
+      if (++level === shapes.length) end();
+      else { state = 'draw'; clearInk(); }
+    }
+  }
+  ctx.fillStyle = '#17324d'; ctx.fillRect(0, 0, W, H);
+  if (playing) {
+    for (const g of guide) { ctx.fillStyle = g.hit ? '#5ee28a' : '#ffffff55'; ctx.beginPath(); ctx.arc(g.x, g.y, g.hit ? 6 : 4, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = '#ffc53d'; ctx.lineWidth = 5; ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const p of ink) p.start ? (ctx.moveTo(p.x, p.y), ctx.lineTo(p.x, p.y)) : ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    text(`${shapes[level][0]} ${level + 1}/${shapes.length}`, 16, 36);
+    text(`Traced ${Math.round(covered * 100)}%`, W / 2, 36, 'center');
+    text(`Stars ${stars}`, W - 16, 36, 'right');
+    if (note) text(note, W / 2, H - 40, 'center');
+    if (useCam) {
+      if (!seen) text('Show your hand. Your drawing is saved', W / 2, H - 80, 'center');
+      else { ctx.beginPath(); ctx.arc(cursor.x, cursor.y, pen ? 9 : 16, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+canvas.addEventListener('pointerdown', e => { if (useCam) return; canvas.setPointerCapture(e.pointerId); pen = true; down = false; addPoint(e.clientX, e.clientY); });
+canvas.addEventListener('pointermove', e => { if (!useCam && pen) addPoint(e.clientX, e.clientY); });
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => { if (!useCam) pen = down = false; });
+addEventListener('keydown', e => { if (playing && state === 'draw' && e.key.toLowerCase() === 'c') clearInk(); });
+
+camBtn.onclick = async () => {
+  audio ??= new AudioContext();
+  camBtn.disabled = mouseBtn.disabled = true;
+  msg.textContent = 'Starting camera and hand tracking…';
+  try { await initCamera(); useCam = true; seen = false; start(); }
+  catch (e) {
+    console.error(e);
+    msg.textContent = 'Camera mode could not start. Check that the camera is allowed and you are online, or play with the mouse.';
+  }
+  camBtn.disabled = mouseBtn.disabled = false;
+};
+mouseBtn.onclick = () => { audio ??= new AudioContext(); useCam = false; start(); };
+</script>
+</body>
+</html>

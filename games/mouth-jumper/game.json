@@ -1,0 +1,58 @@
+{
+  "title": "Mouth Jumper",
+  "slug": "mouth-jumper",
+  "description": "Open your mouth to jump. Face the camera, open wide to jump, close before the next one.",
+  "category": "camera",
+  "no": 39,
+  "line": "Open your mouth to jump.",
+  "how": "Face the camera, open wide to jump, close before the next one.",
+  "keys": [
+    [
+      "Open mouth",
+      "Jump"
+    ],
+    [
+      "Space, click",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "mouth",
+    "stripes",
+    "must"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#eeb02b",
+  "howToPlay": [
+    "Face the camera, open wide to jump, close before the next one."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "Hand, face and body tracking (runs on your device)",
+      "who": "Google MediaPipe",
+      "source": "https://ai.google.dev/edge/mediapipe",
+      "licence": "Apache 2.0"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "title": "Bubble Sweep",
+  "slug": "bubble-sweep",
+  "description": "Sweep the bubbles. Mind the spiky ones. Allow the camera, rest your elbow and relax your hand. Gold is worth three points. Dark spiky ones take three away.",
+  "category": "camera",
+  "no": 37,
+  "line": "Sweep the bubbles. Mind the spiky ones.",
+  "how": "Allow the camera, rest your elbow and relax your hand. Gold is worth three points. Dark spiky ones take three away.",
+  "keys": [
+    [
+      "Hand",
+      "Sweep"
+    ],
+    [
+      "Mouse",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "fizz",
+    "halftone",
+    "pink"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#e56b8c",
+  "howToPlay": [
+    "Allow the camera, rest your elbow and relax your hand.",
+    "Gold is worth three points.",
+    "Dark spiky ones take three away."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "Hand, face and body tracking (runs on your device)",
+      "who": "Google MediaPipe",
+      "source": "https://ai.google.dev/edge/mediapipe",
+      "licence": "Apache 2.0"
+    }
+  ]
+}

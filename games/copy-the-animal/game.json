@@ -1,0 +1,60 @@
+{
+  "title": "Copy the Animal",
+  "slug": "copy-the-animal",
+  "description": "Flap, jump and stretch like them. Copy the bird, the frog and the giraffe. Stand the child about 2 m from the camera in good light.",
+  "category": "kids",
+  "no": 44,
+  "line": "Flap, jump and stretch like them.",
+  "how": "Copy the bird, the frog and the giraffe. Stand the child about 2 m from the camera in good light. Sit nearby and keep play to 10–15 minutes.",
+  "keys": [
+    [
+      "Body movement",
+      "Play"
+    ],
+    [
+      "Touch, mouse, remote",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "giraffe",
+    "stripes",
+    "leaf"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 2,
+    "max": 5
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#3d7d3a",
+  "howToPlay": [
+    "Copy the bird, the frog and the giraffe.",
+    "Stand the child about 2 m from the camera in good light.",
+    "Sit nearby and keep play to 10–15 minutes."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "Hand, face and body tracking (runs on your device)",
+      "who": "Google MediaPipe",
+      "source": "https://ai.google.dev/edge/mediapipe",
+      "licence": "Apache 2.0"
+    }
+  ]
+}

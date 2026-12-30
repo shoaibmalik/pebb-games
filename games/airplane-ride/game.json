@@ -2,7 +2,26 @@
   "title": "Airplane Ride",
   "slug": "airplane-ride",
   "description": "Arms out like wings! Lean left and right to fly the plane and collect stars.",
-  "category": "kids-move-and-learn",
+  "category": "kids",
+  "no": 47,
+  "line": "Arms out like wings, lean to steer.",
+  "how": "Lean left and right to collect the stars. Stand the child about 2 m from the camera in good light. Sit nearby and keep play to 10–15 minutes.",
+  "keys": [
+    [
+      "Body movement",
+      "Play"
+    ],
+    [
+      "Touch, mouse, remote",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "toyplane",
+    "arch",
+    "ultra"
+  ],
+  "phone": true,
   "tags": [
     "counting",
     "stepping",

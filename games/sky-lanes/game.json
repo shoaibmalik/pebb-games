@@ -2,7 +2,34 @@
   "title": "Sky Lanes",
   "slug": "sky-lanes",
   "description": "Run a busy control tower. Draw flight paths so every plane lands on its own runway without a crash.",
-  "category": "puzzle-and-strategy",
+  "category": "driving",
+  "no": 15,
+  "line": "Draw each plane home. Keep them apart.",
+  "how": "Drag from a plane to draw its path to the runway of the same colour.",
+  "keys": [
+    [
+      "Drag",
+      "Draw path"
+    ],
+    [
+      "S",
+      "Slow motion"
+    ],
+    [
+      "F",
+      "Fast"
+    ],
+    [
+      "Space",
+      "Pause"
+    ]
+  ],
+  "art": [
+    "tower",
+    "stripes",
+    "teal"
+  ],
+  "phone": true,
   "tags": [
     "planning",
     "drawing",

@@ -2,10 +2,51 @@
   "title": "Rickshaw Rush",
   "slug": "rickshaw-rush",
   "description": "Drive a painted rickshaw through a busy market. Pick up passengers, take the right turns and beat the clock.",
-  "category": "action-and-skill",
-  "tags": ["driving", "3d", "high score"],
-  "ages": { "min": 12, "max": 18 },
-  "controls": ["keyboard", "touch"],
+  "category": "driving",
+  "no": 10,
+  "line": "Pick up, drop off, turn into the lanes.",
+  "how": "Stop inside the glowing rings so passengers can get in and out. Earn what you can before the shift ends.",
+  "keys": [
+    [
+      "↑",
+      "Accelerate"
+    ],
+    [
+      "↓",
+      "Brake, reverse"
+    ],
+    [
+      "← →",
+      "Steer, turn"
+    ],
+    [
+      "Space",
+      "Boost"
+    ],
+    [
+      "H",
+      "Horn"
+    ]
+  ],
+  "art": [
+    "rickshaw",
+    "rays",
+    "teal"
+  ],
+  "phone": true,
+  "tags": [
+    "driving",
+    "3d",
+    "high score"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "touch"
+  ],
   "orientation": "landscape",
   "status": "live",
   "featured": false,
@@ -18,7 +59,17 @@
     "Each crash costs 3 seconds. Space boosts, H honks traffic out of your lane."
   ],
   "credits": [
-    { "what": "Game, 3D models and sound", "who": "Pebblish Games", "source": "Original, supplied by the owner", "licence": "Owned by Pebblish" },
-    { "what": "3D engine", "who": "three.js authors", "source": "https://threejs.org", "licence": "MIT" }
+    {
+      "what": "Game, 3D models and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
   ]
 }

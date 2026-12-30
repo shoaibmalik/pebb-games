@@ -1,0 +1,57 @@
+{
+  "title": "Rock Paper Scissors",
+  "slug": "rock-paper-scissors",
+  "description": "First to five, against the computer. Show your hand, make your shape in the countdown and hold it.",
+  "category": "camera",
+  "no": 40,
+  "line": "First to five, against the computer.",
+  "how": "Show your hand, make your shape in the countdown and hold it.",
+  "keys": [
+    [
+      "Hand shape",
+      "Play"
+    ],
+    [
+      "R P S",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "scissors",
+    "checks",
+    "ultra"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "camera",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#24459c",
+  "howToPlay": [
+    "Show your hand, make your shape in the countdown and hold it."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "Hand, face and body tracking (runs on your device)",
+      "who": "Google MediaPipe",
+      "source": "https://ai.google.dev/edge/mediapipe",
+      "licence": "Apache 2.0"
+    }
+  ]
+}

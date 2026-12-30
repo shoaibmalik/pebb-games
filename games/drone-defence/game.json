@@ -1,0 +1,72 @@
+{
+  "title": "Drone Defence",
+  "slug": "drone-defence",
+  "description": "You fly the last interceptor. Shoot down incoming drones before they reach the base.",
+  "category": "action",
+  "no": 5,
+  "line": "You fly the last interceptor.",
+  "how": "Shoot down incoming drones before they reach the base.",
+  "keys": [
+    [
+      "Mouse",
+      "Aim"
+    ],
+    [
+      "Hold click",
+      "Fire"
+    ],
+    [
+      "WASD",
+      "Fly"
+    ],
+    [
+      "E Q",
+      "Up, down"
+    ],
+    [
+      "Shift",
+      "Boost"
+    ],
+    [
+      "Space",
+      "EMP pulse"
+    ]
+  ],
+  "art": [
+    "drone",
+    "rays",
+    "must"
+  ],
+  "phone": false,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#eeb02b",
+  "howToPlay": [
+    "Shoot down incoming drones before they reach the base."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}

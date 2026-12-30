@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Snake Twist</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,sans-serif}
+  body{display:grid;place-items:center;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block}
+  #menu{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#0b1826e8;text-align:center;padding:24px}
+  #menu[hidden]{display:none}
+  h1{margin:0;font-size:2.2rem}
+  p{margin:0;max-width:22rem;line-height:1.5}
+  button{font:600 1.1rem system-ui;padding:14px 32px;border:0;border-radius:10px;background:#ffc53d;color:#222;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Snake Twist game"></canvas>
+<div id="menu"><h1>Snake Twist</h1><p>Swipe or use arrow keys. Walls appear as you grow. Gold is a bonus, purple lets you pass through walls.</p><p id="msg" role="status"></p><button id="go">Play</button></div>
+<script>
+const W = 400, H = 640;
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), menu = document.getElementById('menu');
+let playing = false, score = 0, best = 0, audio, scale = 1;
+try { best = +localStorage.getItem(document.title) || 0; } catch {}
+function resize() {
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+  canvas.width = W * scale * devicePixelRatio; canvas.height = H * scale * devicePixelRatio;
+  ctx.setTransform(scale * devicePixelRatio, 0, 0, scale * devicePixelRatio, 0, 0);
+}
+addEventListener('resize', resize); resize();
+function beep(f, d = .12) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+}
+function box(x, y, w, h, color, r = 6) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+function dot(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function txt(s, x, y, size = 20, color = '#fff', align = 'center') {
+  ctx.font = `700 ${size}px system-ui`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+function over(message) {
+  playing = false; best = Math.max(best, score);
+  try { localStorage.setItem(document.title, best); } catch {}
+  document.getElementById('msg').textContent = `${message} Score ${score}. Best ${best}.`;
+  document.getElementById('go').textContent = 'Play again';
+  menu.hidden = false;
+}
+
+const C = 20, COLS = 20, ROWS = 29, TOP = 40;
+let snake, dir, queue, food, gold, ghostItem, ghost, walls, timer, eaten;
+const same = (a, b) => a && b && a.x === b.x && a.y === b.y;
+function free() {
+  for (;;) {
+    const p = {x: Math.random() * COLS | 0, y: Math.random() * ROWS | 0};
+    const h = snake[0];
+    if (![...snake, ...walls, food, gold, ghostItem].some(q => same(p, q)) && Math.abs(p.x - h.x) + Math.abs(p.y - h.y) > 5) return p;
+  }
+}
+function reset() {
+  snake = [{x: 8, y: 14}, {x: 7, y: 14}, {x: 6, y: 14}]; dir = {x: 1, y: 0}; queue = []; walls = []; gold = ghostItem = null; food = null; ghost = 0; timer = 0; eaten = 0; food = free();
+}
+const G = {
+  swipe(d) {
+    const v = {left: {x: -1, y: 0}, right: {x: 1, y: 0}, up: {x: 0, y: -1}, down: {x: 0, y: 1}}[d], prev = queue.at(-1) || dir;
+    if (queue.length < 2 && v.x !== -prev.x && v.y !== -prev.y) queue.push(v);
+  },
+  update(dt) {
+    ghost -= dt; timer += dt;
+    if (gold && (gold.life -= dt) < 0) gold = null;
+    if (timer < Math.max(.07, .17 - eaten * .003)) return;
+    timer = 0; dir = queue.shift() || dir;
+    const h = {x: (snake[0].x + dir.x + COLS) % COLS, y: (snake[0].y + dir.y + ROWS) % ROWS};
+    if (ghost <= 0 && [...walls, ...snake.slice(0, -1)].some(q => same(h, q))) return over('Crashed.');
+    snake.unshift(h);
+    if (same(h, food)) {
+      score += 10; eaten++; beep(700); food = null; food = free();
+      if (eaten % 4 === 0) { for (let i = 0; i < 3; i++) walls.push(free()); }
+      if (eaten % 3 === 0) { gold = free(); gold.life = 6; }
+      if (eaten % 7 === 0) ghostItem = free();
+    } else if (same(h, gold)) { score += 50; gold = null; beep(1000, .2); }
+    else if (same(h, ghostItem)) { ghost = 6; ghostItem = null; beep(1200, .3); snake.pop(); }
+    else snake.pop();
+  }
+};
+function draw() {
+  box(0, 0, W, H, '#16232e', 0); box(0, TOP, W, ROWS * C, '#1f3140', 0);
+  const cell = (p, color, r = 6) => box(p.x * C + 1, TOP + p.y * C + 1, C - 2, C - 2, color, r);
+  walls.forEach(w => cell(w, '#8895a3', 2));
+  if (food) cell(food, '#ff5a5f', 10);
+  if (gold) cell(gold, '#ffd23f', 10);
+  if (ghostItem) cell(ghostItem, '#c9a7ff', 10);
+  snake.forEach((s, i) => cell(s, ghost > 0 ? '#c9a7ff' : i ? '#4cc36b' : '#8ef0a5'));
+  txt(`Score ${score}`, 14, 20, 18, '#fff', 'left'); txt(ghost > 0 ? `Ghost ${Math.ceil(ghost)}` : `Best ${best}`, W - 14, 20, 18, '#fff', 'right');
+}
+
+
+reset();
+document.getElementById('go').onclick = e => {
+  audio ??= new AudioContext(); e.target.blur(); score = 0; reset(); playing = true; menu.hidden = true;
+};
+let press = null;
+const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
+addEventListener('pointerdown', e => { if (!playing) return; const [x, y] = at(e); press = {x, y, swiped: false}; G.down?.(x, y); });
+addEventListener('pointermove', e => {
+  if (!playing) return;
+  const [x, y] = at(e); G.move?.(x, y, !!press);
+  if (press && !press.swiped && G.swipe && Math.hypot(x - press.x, y - press.y) > 24) {
+    press.swiped = true;
+    G.swipe(Math.abs(x - press.x) > Math.abs(y - press.y) ? (x > press.x ? 'right' : 'left') : (y > press.y ? 'down' : 'up'));
+  }
+});
+addEventListener('pointerup', e => { if (playing && press) { const [x, y] = at(e); G.up?.(x, y); if (!press.swiped) G.tap?.(x, y); } press = null; });
+addEventListener('pointercancel', () => press = null);
+addEventListener('keydown', e => {
+  if (!playing) return;
+  if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
+  if (e.key.startsWith('Arrow') && G.swipe) G.swipe(e.key.slice(5).toLowerCase());
+  G.key?.(e.key, e.repeat);
+});
+let last = performance.now();
+requestAnimationFrame(function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (playing) G.update?.(dt);
+  draw();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

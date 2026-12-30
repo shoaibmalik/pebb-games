@@ -1,0 +1,64 @@
+{
+  "title": "Tiny Village",
+  "slug": "tiny-village",
+  "description": "A village that stands on its own feet. Wells for water, sun and biogas for power, fields for food. Build until you need nothing.",
+  "category": "missions",
+  "no": 20,
+  "line": "A village that stands on its own feet.",
+  "how": "Wells for water, sun and biogas for power, fields for food. Build until you need nothing.",
+  "keys": [
+    [
+      "1–9",
+      "Buildings"
+    ],
+    [
+      "Click",
+      "Build"
+    ],
+    [
+      "Drag",
+      "Move"
+    ],
+    [
+      "Scroll",
+      "Zoom"
+    ],
+    [
+      "X",
+      "Remove"
+    ]
+  ],
+  "art": [
+    "house",
+    "rays",
+    "leaf"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#3d7d3a",
+  "howToPlay": [
+    "Wells for water, sun and biogas for power, fields for food.",
+    "Build until you need nothing."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

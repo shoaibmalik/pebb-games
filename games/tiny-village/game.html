@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Tiny Village</title>
+<style>
+:root{--ink:#22301f;--cream:#fff8e6;--gold:#ffc53d;--red:#e5533d;--green:#3d9a50}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#7fc4d8;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;color:var(--cream);user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;display:block;touch-action:none}
+button{font-family:inherit;font-weight:900;border:2px solid transparent;cursor:pointer;color:var(--cream);background:rgba(34,48,31,.86);border-radius:12px;min-height:40px;padding:5px 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--gold);outline-offset:1px}button.on{border-color:var(--gold);color:var(--gold)}
+#top{position:fixed;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:5px;padding:6px;justify-content:center;pointer-events:none}
+.st{background:rgba(255,248,230,.95);color:var(--ink);border-radius:12px;padding:3px 10px;font-weight:900;font-size:clamp(13px,2.4vmin,17px);text-align:center;min-width:64px}.st small{display:block;font-size:9.5px;opacity:.65;letter-spacing:.07em;text-transform:uppercase}.st.bad{background:#ffd5cc;color:#9a2617}
+#quest{position:fixed;left:8px;right:8px;margin:auto;max-width:480px;background:rgba(34,48,31,.9);border-radius:14px;padding:7px 12px;font-weight:800;font-size:13px;text-align:center}#quest b{color:var(--gold)}
+#info{position:fixed;left:8px;right:8px;margin:auto;max-width:460px;background:rgba(255,248,230,.97);color:var(--ink);border-radius:14px;padding:8px 12px;font-size:13px;font-weight:800;text-align:center;display:none;box-shadow:0 6px 18px rgba(0,0,0,.25)}#info .row{margin-top:6px}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:5px;padding:6px 6px max(6px,env(safe-area-inset-bottom));overflow-x:auto;background:rgba(34,48,31,.55)}
+#bar button{flex:0 0 auto;width:70px;padding:2px;display:flex;flex-direction:column;align-items:center;line-height:1.15;font-size:11px}#bar canvas{width:48px;height:40px}#bar small{color:var(--gold);font-size:11px}
+#side{position:fixed;right:6px;display:flex;flex-direction:column;gap:5px}#side button{width:44px;padding:0;font-size:17px}
+.row{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.over{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;text-align:center;padding:16px;background:rgba(20,34,22,.72);overflow:auto;z-index:4}
+h1{font-size:clamp(46px,11vmin,100px);line-height:.95;font-weight:900;color:var(--gold);text-shadow:0 5px 0 var(--green),0 10px 0 var(--ink)}h2{font-size:clamp(26px,6vmin,46px);color:var(--gold)}
+p{font-weight:700;font-size:clamp(13px,2.1vmin,17px);max-width:560px}
+.big{font-size:19px;border-radius:40px;padding:11px 34px;background:var(--red);box-shadow:0 4px 0 #9a2f20}
+@media (max-height:520px){h1{font-size:40px}#bar button{width:62px}#bar canvas{width:36px;height:28px}#bar{padding:3px}#quest{font-size:11.5px;padding:4px 10px;max-width:340px}.st{font-size:12px;padding:1px 7px;min-width:50px}.st small{font-size:8px}#side button{width:36px;min-height:32px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="top"></div><div id="quest"></div>
+<div id="side"><button id="pause" aria-label="Pause">⏸</button><button id="fast" aria-label="Faster">⏩</button><button id="zin" aria-label="Zoom in">＋</button><button id="zout" aria-label="Zoom out">－</button><button id="help" aria-label="Menu">☰</button></div>
+<div id="info"></div><div id="bar"></div>
+<div class="over" id="menu" style="display:flex"><h1>TINY<br>VILLAGE</h1>
+ <p>Turn a quiet piece of land into a village that stands on its own feet: water from your wells, power from the sun and biogas, food from your fields.</p>
+ <div class="row"><button class="big" id="cont">Continue</button><button class="big" id="new">New village</button></div>
+ <p style="font-size:12.5px;opacity:.9">Pick a building below, tap a plot to see what you get, tap again to build. Drag to move, pinch or scroll to zoom.<br>Keys: 1–9 buildings · X remove · Space pause · F faster · M mute</p></div>
+<div class="over" id="win"><h2 id="wTitle"></h2><p id="wText"></p><button class="big" id="keep">Keep building</button></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,N=10,TW=96,TH=48;
+/* food, water, power: positive makes it, negative uses it */
+const B={
+ house:{name:'House',cost:80,water:0,food:0,power:-1,cap:4,note:'Home for 4. Likes trees, gardens and paths beside it.'},
+ well:{name:'Tube well',cost:60,water:9,power:0,note:'Makes water. Fields beside it grow more.'},
+ wheat:{name:'Wheat field',cost:30,food:5,water:-1,note:'Cheap food. +2 beside a well or pond, +2 beside a cow shed.'},
+ veg:{name:'Veg garden',cost:40,food:4,water:-1,note:'Food, and houses beside it are happier.'},
+ orchard:{name:'Mango trees',cost:70,food:3,water:-1,note:'Food and shade. Houses love it.'},
+ coop:{name:'Hen house',cost:55,food:4,water:0,note:'Eggs. Smelly beside a house.'},
+ cows:{name:'Cow shed',cost:100,food:5,water:-1,note:'Milk and manure for fields beside it. Smelly beside a house.'},
+ pond:{name:'Fish pond',cost:120,food:8,water:-2,note:'Lots of food. Also waters fields beside it.'},
+ solar:{name:'Solar panels',cost:90,power:6,note:'Clean power. Strong in summer, weak in monsoon.'},
+ biogas:{name:'Biogas',cost:110,power:7,note:'Steady power all year. Must touch a cow shed.'},
+ tree:{name:'Neem tree',cost:12,note:'Houses beside it are happier.'},
+ path:{name:'Path',cost:5,note:'Houses beside a path are happier.'},
+ park:{name:'Playground',cost:130,note:'Whole village is happier (+8).'},
+ chai:{name:'Chai stall',cost:140,power:-1,note:'Earns coins from your people, and +5 happiness.'},
+ school:{name:'School',cost:250,power:-2,note:'Whole village is much happier (+12).'}};
+const KEYS=Object.keys(B),SEASONS=[{name:'Spring',icon:'🌸',sun:1,rain:1,crop:1.15,grass:['#86c45a','#7dbc52']},{name:'Summer',icon:'☀️',sun:1.3,rain:.85,crop:1,grass:['#a9bf55','#9fb54e']},{name:'Monsoon',icon:'🌧',sun:.65,rain:1.4,crop:1.1,grass:['#55ad5b','#4ea453']},{name:'Winter',icon:'❄️',sun:.85,rain:1,crop:.85,grass:['#9bb87c','#91ae73']}];
+const QUESTS=[
+ {t:'Build a house, a tube well and a wheat field',r:80,ok:s=>has('house')&&has('well')&&has('wheat')},
+ {t:'Welcome 8 villagers',r:100,ok:s=>V.people>=8},
+ {t:'Light the homes: enough power, from your own panels',r:120,ok:s=>has('solar')&&s.power.have>=s.power.need},
+ {t:'Reach 20 villagers with happiness 60 or more',r:200,ok:s=>V.people>=20&&s.happy>=60},
+ {t:'Build a biogas plant beside a cow shed',r:200,ok:s=>V.g.some((c,i)=>c&&c.k==='biogas'&&near(i,'cows'))},
+ {t:'Open a village school',r:250,ok:s=>has('school')},
+ {t:'Reach 40 villagers with happiness 70 or more',r:300,ok:s=>V.people>=40&&s.happy>=70},
+ {t:'The dream: 60 villagers, happiness 80+, nothing short',r:500,ok:s=>V.people>=60&&s.happy>=80&&!s.short.length}];
+
+let V,sel='house',pick=-1,hover=-1,state='menu',paused=false,speed=1,dayT=0,T=0,muted=false,zoom=1,camX=0,camY=0,walkers=[],floats=[],stats;
+const DAY=5;
+const nb=i=>{const x=i%N,y=i/N|0,o=[];if(x>0)o.push(i-1);if(x<N-1)o.push(i+1);if(y>0)o.push(i-N);if(y<N-1)o.push(i+N);return o};
+const kind=i=>V.g[i]&&V.g[i].k,near=(i,...k)=>nb(i).some(j=>k.includes(kind(j))),has=k=>V.g.some(c=>c&&c.k===k),count=k=>V.g.filter(c=>c&&c.k===k).length;
+const season=()=>SEASONS[((V.day-1)/8|0)%4];
+function newVillage(){V={g:new Array(N*N).fill(null),coins:520,people:0,day:1,q:0,won:false};
+  let s=7+(Math.random()*1e6|0);const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let n=0;n<13;){const i=r()*N*N|0;if(!V.g[i]){V.g[i]={k:n<8?'wild':'rock',v:r()};n++}}}
+/* output of one building where it stands */
+function output(i,k){const b=B[k],S=season(),o={food:0,water:0,power:0,notes:[]};
+  if(b.water>0){o.water=Math.round(b.water*S.rain)}else o.water=b.water||0;
+  if(b.power>0){const m=k==='solar'?S.sun:1;o.power=Math.round(b.power*m);if(k==='biogas'&&!near(i,'cows')){o.power=0;o.notes.push('needs a cow shed beside it')}}else o.power=b.power||0;
+  if(b.food){let f=b.food;if(k==='wheat'){if(near(i,'well','pond')){f+=2;o.notes.push('+2 watered')}if(near(i,'cows')){f+=2;o.notes.push('+2 manure')}}
+      if((k==='veg'||k==='orchard')&&near(i,'cows','coop')){f+=1;o.notes.push('+1 manure')}
+      o.food=Math.round(f*(k==='coop'||k==='cows'?1:S.crop))}
+  return o}
+function houseScore(i){let green=0;for(const j of nb(i))if(['tree','veg','orchard','wild'].includes(kind(j)))green++;let s=Math.min(3,green)*6,why=[];if(green)why.push(`+${Math.min(3,green)*6} greenery`);
+  if(near(i,'path')){s+=8;why.push('+8 path')}if(near(i,'pond')){s+=4;why.push('+4 water view')}if(near(i,'cows','coop','biogas')){s-=14;why.push('−14 smell')}return{s,why}}
+function compute(){const s={food:{have:0,need:Math.ceil(V.people*.5)},water:{have:4,need:Math.ceil(V.people*.25)},power:{have:0,need:0},cap:0,happy:50,short:[]};let hs=0,homes=0;
+  V.g.forEach((c,i)=>{if(!c||!B[c.k])return;const o=output(i,c.k);s.food.have+=o.food;o.water>0?s.water.have+=o.water:s.water.need-=o.water;o.power>0?s.power.have+=o.power:s.power.need-=o.power;
+    if(c.k==='house'){s.cap+=4;homes++;hs+=houseScore(i).s}});
+  if(homes)s.happy+=hs/homes;
+  s.happy+=(has('school')?12:0)+(has('park')?8:0)+(has('chai')?5:0)+(count('school')>1?3:0)+(count('park')>1?3:0);
+  for(const k of['food','water','power'])if(s[k].have<s[k].need){s.short.push(k);s.happy-=k==='power'?14:20}
+  s.happy=clamp(Math.round(s.happy),0,100);
+  s.income=8+V.people+Math.min(40,Math.max(0,s.food.have-s.food.need))+Math.min(count('chai'),3)*Math.round(V.people*.35);return s}
+function nextDay(){const before=season();V.day++;stats=compute();V.coins+=stats.income;floats.push({text:`+${stats.income} 🪙`,t:1.6,x:0,y:-20,screen:true});
+  const starving=stats.short.includes('food')||stats.short.includes('water');
+  if(starving&&V.people>0){V.people=Math.max(0,V.people-2);say('Families are leaving: not enough '+stats.short.filter(k=>k!=='power').join(' or '),true)}
+  else if(V.people<stats.cap&&stats.happy>=40){V.people=Math.min(stats.cap,V.people+Math.ceil(stats.happy/30))}
+  else if(stats.happy<25&&V.people>0){V.people--;say('Villagers are unhappy and someone moved away',true)}
+  if(V.people>stats.cap)V.people=stats.cap;
+  stats=compute();if(season()!==before)say(`${season().icon} ${season().name} has arrived`);
+  quests();save();ui()}
+function quests(){while(V.q<QUESTS.length&&QUESTS[V.q].ok(stats)){const q=QUESTS[V.q];V.coins+=q.r;V.q++;say(`✓ Goal done! +${q.r} coins`);[523,659,784,1046].forEach((f,i)=>tone(f,f,.2,'triangle',.12,i*.1))}
+  if(V.q>=QUESTS.length&&!V.won){V.won=true;const st=V.day<=60?3:V.day<=100?2:1;$('wTitle').textContent=`Your village thrives ${'★'.repeat(st)}${'☆'.repeat(3-st)}`;$('wText').textContent=`${V.people} people, happiness ${stats.happy}, and everything they need grown, pumped and powered at home, in ${V.day} days.`;$('win').style.display='flex';save()}}
+function build(i,k){const c=V.g[i];
+  if(k==='remove'){if(!c)return false;if(c.k==='wild'||c.k==='rock'){if(V.coins<15)return no('Clearing costs 15 coins');V.coins-=15}else V.coins+=Math.round(B[c.k].cost/2);V.g[i]=null}
+  else{if(c)return no('That plot is taken. Use ✖ to clear it first.');if(V.coins<B[k].cost)return no(`${B[k].name} costs ${B[k].cost} coins`);V.coins-=B[k].cost;V.g[i]={k,v:Math.random(),born:T}}
+  tone(k==='remove'?200:420,k==='remove'?90:760,.14,'triangle',.11);stats=compute();if(V.people>stats.cap)V.people=stats.cap;stats=compute();quests();save();ui();return true}
+const no=t=>{say(t,true);tone(160,110,.16,'square',.06);return false};
+function save(){try{localStorage.setItem('tinyvillage',JSON.stringify(V))}catch(e){}}
+const stored=()=>{try{const s=JSON.parse(localStorage.getItem('tinyvillage'));return s&&s.g&&s.g.length===N*N?s:null}catch(e){return null}};
+
+/* ---------- sound ---------- */
+let ac;
+function audio(){if(ac){ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}
+function tone(f,to,d,type='triangle',v=.1,when=0){if(!ac||muted)return;const t=ac.currentTime+when,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+
+/* ---------- interface ---------- */
+let msg=null;
+function say(text,bad){msg={text,bad,t:2.8};questUI()}
+function questUI(){const q=$('quest');q.style.top=($('top').offsetHeight+4)+'px';const g=QUESTS[V.q];q.innerHTML=msg&&msg.t>0?`<span style="color:${msg.bad?'#ffb4a6':'#b9f5a8'}">${msg.text}</span>`:g?`<b>Goal ${V.q+1}/${QUESTS.length}</b> ${g.t} · 🪙 ${g.r}`:'<b>All goals done.</b> Build as you like.'}
+function ui(){const s=stats,st=(l,v,bad)=>`<div class="st${bad?' bad':''}"><small>${l}</small>${v}</div>`,r=k=>`${s[k].have}/${s[k].need}`;
+  $('top').innerHTML=st('Coins','🪙 '+V.coins)+st('People',`👪 ${V.people}/${s.cap}`)+st('Happy',(s.happy>=70?'😊 ':s.happy>=40?'🙂 ':'😟 ')+s.happy,s.happy<40)+st('Food','🌾 '+r('food'),s.short.includes('food'))+st('Water','💧 '+r('water'),s.short.includes('water'))+st('Power','⚡ '+r('power'),s.short.includes('power'))+st(season().name,`${season().icon} Day ${V.day}`);
+  for(const b of $('bar').children){const k=b.dataset.k;b.classList.toggle('on',k===sel);if(B[k])b.style.opacity=V.coins<B[k].cost?.55:1}
+  questUI();place();infoUI()}
+function place(){const bh=$('bar').offsetHeight,th=$('top').offsetHeight+$('quest').offsetHeight+10;$('side').style.bottom=(bh+8)+'px';$('info').style.bottom=(bh+8)+'px';$('info').style.paddingRight=innerWidth<580?'12px':'';if(innerWidth<580)$('info').style.right='58px'}
+function infoUI(){const el=$('info');if(pick<0||state!=='run'){el.style.display='none';return}const c=V.g[pick];el.style.display='block';let html='';
+  const describe=(i,k)=>{const o=output(i,k),p=[];if(o.food)p.push(`🌾 ${o.food>0?'+':''}${o.food}`);if(o.water)p.push(`💧 ${o.water>0?'+':''}${o.water}`);if(o.power)p.push(`⚡ ${o.power>0?'+':''}${o.power}`);if(k==='house'){const h=houseScore(i);p.push('👪 +4',...h.why)}return[...p,...o.notes].join(' · ')};
+  if(c&&B[c.k])html=`<b>${B[c.k].name}</b><div>${describe(pick,c.k)||B[c.k].note}</div><div class="row"><button data-do="remove">✖ Remove (+${Math.round(B[c.k].cost/2)})</button><button data-do="close">Close</button></div>`;
+  else if(c)html=`<b>${c.k==='wild'?'Old tree':'Rocks'}</b><div>${c.k==='wild'?'Counts as greenery for houses beside it.':'In the way.'}</div><div class="row"><button data-do="remove">Clear (15)</button><button data-do="close">Close</button></div>`;
+  else if(B[sel]){const b=B[sel];html=`<b>${b.name} · 🪙 ${b.cost}</b><div>${describe(pick,sel)||b.note}</div><div style="opacity:.65;font-weight:700">${b.note}</div><div class="row"><button data-do="build">✓ Build</button><button data-do="close">Cancel</button></div>`}
+  else{el.style.display='none';return}
+  el.innerHTML=html;el.querySelectorAll('button').forEach(b=>b.onclick=()=>{const d=b.dataset.do;if(d==='build')build(pick,sel);if(d==='remove')build(pick,'remove');pick=-1;infoUI()})}
+function choose(k){sel=k;pick=-1;tone(600,700,.05,'sine',.07);ui()}
+
+/* ---------- drawing: isometric tiles ---------- */
+const cv=$('c'),main=cv.getContext('2d');let g=main,VW,VH,DPR;
+const iso=(x,y)=>({x:(x-y)*TW/2,y:(x+y)*TH/2});
+function resize(){DPR=Math.min(devicePixelRatio||1,2);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';fit();if(V)ui()}
+function fit(){const top=VH<520?62:112,bot=VH<520?54:84;zoom=Math.min((VW-12)/(N*TW),(VH-top-bot)/(N*TH+70));if(VW<VH)zoom=Math.min(1,zoom*1.35);zoom=clamp(zoom,.3,1.6);camX=0;camY=N*TH/2-((top-bot)/2)/zoom-10}
+addEventListener('resize',resize);
+const toWorld=(sx,sy)=>({x:(sx-VW/2)/zoom+camX,y:(sy-VH/2)/zoom+camY});
+function cellAt(sx,sy){const p=toWorld(sx,sy),a=p.x/(TW/2),b=p.y/(TH/2),x=Math.floor((a+b)/2),y=Math.floor((b-a)/2);return x<0||y<0||x>=N||y>=N?-1:y*N+x}
+const E=(x,y,rx,ry,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill()};
+const poly=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill()};
+const diamond=(s,c,dy=0)=>poly([[0,-TH/2*s+dy],[TW/2*s,dy],[0,TH/2*s+dy],[-TW/2*s,dy]],c);
+function block(w,h,left,right,top,ox=0,oy=0){const a=w/2,b=w/4;poly([[ox-a,oy],[ox,oy+b],[ox,oy+b-h],[ox-a,oy-h]],left);poly([[ox,oy+b],[ox+a,oy],[ox+a,oy-h],[ox,oy+b-h]],right);if(top)poly([[ox-a,oy-h],[ox,oy+b-h],[ox+a,oy-h],[ox,oy-b-h]],top)}
+function roof(w,h,rise,c1,c2,ox=0,oy=0){const a=w/2+3,b=w/4+2,y=oy-h;poly([[ox-a,y],[ox,y+b],[ox,y-rise]],c1);poly([[ox,y+b],[ox+a,y],[ox,y-rise]],c2)}
+const night=()=>clamp(Math.sin((dayT/DAY)*TAU-Math.PI/2)*1.8-.9,0,1);
+function crown(x,y,r,c){E(x,y,r,r*.85,c);E(x-r*.65,y+r*.3,r*.68,r*.6,c);E(x+r*.65,y+r*.3,r*.68,r*.6,c);E(x-r*.25,y-r*.3,r*.45,r*.35,'rgba(255,255,255,.14)')}
+function animal(x,y,cow){if(cow){E(x,y-7,11,7,'#f4efe4');E(x-3,y-9,4,3,'#3b3138');E(x+10,y-11,5,4.5,'#f4efe4');g.fillStyle='#3b3138';for(const d of[-7,-2,3,7])g.fillRect(x+d,y-3,2.5,6)}else{E(x,y-3,5,4,'#fff6e0');E(x+4,y-7,2.8,2.8,'#fff6e0');g.fillStyle='#e5533d';g.fillRect(x+3,y-11,2,3);g.fillStyle='#f0a030';g.fillRect(x+6,y-7,3,1.5)}}
+function draw_(k,v,i){const lit=night()>.3,t=T+v*9;
+  if(k==='house'){const walls=[['#d9a066','#eeb97c'],['#c9694f','#dc7f63'],['#cfc3a8','#e6dcc4'],['#6f9fb5','#86b6ca']][v*4|0];E(4,6,36,17,'rgba(0,0,0,.18)');block(52,30,walls[0],walls[1]);roof(52,30,24,'#9c4634','#b85540');
+    g.fillStyle='#6b4330';poly([[7,9],[15,5],[15,-12],[7,-8]],'#6b4330');poly([[-19,-9],[-9,-4],[-9,-16],[-19,-21]],lit?'#ffdc6e':'#4c7486');poly([[18,-6],[24,-9],[24,-20],[18,-17]],lit?'#ffdc6e':'#4c7486');
+    g.fillStyle='#8d5a48';g.fillRect(11,-50,7,16);if(i>=0)for(let n=0;n<3;n++){const q=(t*.35+n/3)%1;E(14+Math.sin(q*5)*4,-52-q*26,3+q*5,3+q*5,`rgba(255,255,255,${.45*(1-q)})`)}}
+  else if(k==='well'){E(0,4,28,14,'#a7a095');E(0,1,28,14,'#c9c3b6');E(0,1,20,10,'#4aa8d8');g.strokeStyle='#6b4a32';g.lineWidth=4;g.beginPath();g.moveTo(-18,0);g.lineTo(-18,-34);g.moveTo(18,0);g.lineTo(18,-34);g.stroke();roof(46,32,16,'#b85540','#d0694f');g.strokeStyle='#cfd5da';g.lineWidth=5;g.beginPath();g.moveTo(24,8);g.lineTo(34,-4);g.lineTo(40,0);g.stroke();for(let n=0;n<3;n++){const q=(t*1.6+n/3)%1;E(41+q*3,1+q*14,1.8,2.4,'#8fd6f5')}}
+  else if(k==='wheat'){diamond(.92,'#a9793f');for(let a=0;a<5;a++)for(let b=0;b<5;b++){const x=(a-b)*8.4,y=(a+b-4)*4.2,s=Math.sin(t*2+a+b*.6)*1.6;g.strokeStyle='#c99b2c';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(x+s,y-10);g.stroke();E(x+s,y-12,2,4,'#f4cf4a')}}
+  else if(k==='veg'){diamond(.92,'#8a6238');for(let a=0;a<4;a++)for(let b=0;b<4;b++){const x=(a-b)*10,y=(a+b-3)*5;E(x,y-3,5,4,'#3f9a48');E(x-1,y-4,2,2,(a+b)%3===0?'#e5533d':(a*b)%2?'#ff9c2b':'#9bd16a')}}
+  else if(k==='orchard'){diamond(.92,'rgba(40,90,40,.28)');for(const[x,y]of[[0,-9],[-23,3],[23,3],[0,14]]){g.fillStyle='#6b4a32';g.fillRect(x-2,y-13,4,13);crown(x,y-19,11,'#2f8a3f');for(const[a,b]of[[-5,2],[4,-3],[7,5]])E(x+a,y-19+b,2.3,3,'#ffae2b')}}
+  else if(k==='tree'){E(3,4,22,10,'rgba(0,0,0,.18)');g.fillStyle='#6b4a32';g.fillRect(-4,-26,8,30);crown(0,-36+Math.sin(t)*1,19,'#3d8f45')}
+  else if(k==='wild'){E(3,4,22,10,'rgba(0,0,0,.18)');g.fillStyle='#5a3d2a';g.fillRect(-4,-22,8,26);crown(0,-32,v>.5?18:15,'#2c7048');crown(9,-22,9,'#35804f')}
+  else if(k==='rock'){E(2,6,24,9,'rgba(0,0,0,.18)');poly([[-22,4],[-14,-13],[2,-19],[17,-8],[22,4],[4,11]],'#8d8b86');poly([[-14,-13],[2,-19],[17,-8],[0,-5]],'#aaa8a1')}
+  else if(k==='coop'){diamond(.9,'#b79a68');block(34,18,'#a9733f','#c28a50',null,-10,-4);roof(34,18,14,'#7d4a2c','#955a37',-10,-4);poly([[-8,-2],[-2,-5],[-2,-15],[-8,-12]],'#3b2a1e');for(let n=0;n<3;n++)animal(12+Math.sin(t*.8+n*2.1)*13,6+n*4-4+Math.sin(t*6+n)*1,false)}
+  else if(k==='cows'){diamond(.9,'#b79a68');block(46,20,'#9c4634','#b85540',null,-12,-6);roof(46,20,18,'#6d6f76','#84878f',-12,-6);animal(16+Math.sin(t*.5)*6,6,true);animal(-6+Math.cos(t*.4)*5,15,true);E(31,-2,7,5,'#c9a24a')}
+  else if(k==='pond'){diamond(.92,'#c2a878');E(0,0,38,18,'#2f8fc0');E(0,-1,32,14,'#45aad6');g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.5;for(let n=0;n<2;n++){const q=(t*.5+n*.5)%1;g.globalAlpha=1-q;g.beginPath();g.ellipse(n*24-12,n*6-3,3+q*11,1.5+q*5,0,0,TAU);g.stroke()}g.globalAlpha=1;const q=(t*.35)%1;if(q<.25){const j=q*4,x=-14+j*28,y=2-Math.sin(j*Math.PI)*20;E(x,y,6,3,'#ff9c2b')}E(-24,5,7,3.5,'#4ea453');E(24,-6,6,3,'#4ea453')}
+  else if(k==='solar'){diamond(.9,'#b9b4a6');for(const[x,y]of[[-17,-3],[14,-10],[-1,9],[28,4]]){g.strokeStyle='#666';g.lineWidth=2.5;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-9);g.stroke();poly([[x-15,y-10],[x+2,y-2],[x+16,y-17],[x-1,y-25]],'#1f3f7a');g.strokeStyle='#8fc0ff';g.lineWidth=1;g.beginPath();g.moveTo(x-7,y-6);g.lineTo(x+8,y-21);g.moveTo(x-8,y-17);g.lineTo(x+9,y-9);g.stroke()}}
+  else if(k==='biogas'){diamond(.9,'#b9b4a6');E(0,2,28,14,'#5b6c5a');g.fillStyle='#6f866c';g.fillRect(-28,-12,56,14);E(0,-12,28,14,'#86a282');g.fillStyle='#9dbb98';g.beginPath();g.ellipse(0,-13,24,20,0,Math.PI,TAU);g.fill();g.strokeStyle='#cfd5da';g.lineWidth=4;g.beginPath();g.moveTo(14,-26);g.lineTo(32,-18);g.lineTo(32,6);g.stroke();E(0,-24,5,3,'#ffc53d')}
+  else if(k==='path'){diamond(.98,'#d8c49a');for(let n=0;n<6;n++)E(((n*37)%50)-25,((n*23)%22)-11,5,2.5,'#c2ab7d')}
+  else if(k==='park'){diamond(.92,'#d9b77a');g.strokeStyle='#e5533d';g.lineWidth=4;g.beginPath();g.moveTo(-28,4);g.lineTo(-18,-28);g.lineTo(-8,4);g.moveTo(-18,-28);g.lineTo(16,-34);g.lineTo(26,-4);g.moveTo(16,-34);g.lineTo(6,-4);g.stroke();const a=Math.sin(t*2.4)*.55,x=-1+Math.sin(a)*20,y=-31+Math.cos(a)*20;g.strokeStyle='#eee';g.lineWidth=1.5;g.beginPath();g.moveTo(-1,-31);g.lineTo(x,y);g.stroke();E(x,y,4,4,'#c98a62');g.fillStyle='#1d5fd1';g.fillRect(x-4,y+3,8,7);poly([[14,14],[34,2],[34,-12],[28,-12]],'#ffc53d')}
+  else if(k==='chai'){diamond(.92,'#cbb98f');block(36,18,'#7a5236','#8f6342','#c99a5e',-6,0);g.strokeStyle='#6b4a32';g.lineWidth=3;g.beginPath();g.moveTo(-24,-16);g.lineTo(-24,-38);g.moveTo(12,-16);g.lineTo(12,-38);g.stroke();for(let n=0;n<6;n++)poly([[-30+n*8,-46+n*1.5],[-22+n*8,-44+n*1.5],[-22+n*8,-32+n*1.5],[-30+n*8,-34+n*1.5]],n%2?'#fff4da':'#e5533d');E(-6,-23,7,6,'#cfd5da');for(let n=0;n<2;n++){const q=(t*.6+n*.5)%1;E(-4+Math.sin(q*6)*3,-30-q*14,2+q*3,2+q*3,`rgba(255,255,255,${.6*(1-q)})`)}E(28,8,9,5,'#8a5a3a')}
+  else if(k==='school'){E(4,8,42,19,'rgba(0,0,0,.18)');block(70,34,'#d8a24e','#eeba66');roof(70,34,22,'#2f6f8f','#3d86aa');for(const x of[-27,-15])poly([[x,-14+(x+27)/2],[x+8,-10+(x+27)/2],[x+8,-22+(x+27)/2],[x,-26+(x+27)/2]],lit?'#ffdc6e':'#47718a');poly([[10,11],[22,5],[22,-18],[10,-12]],'#6b4330');g.strokeStyle='#555';g.lineWidth=2;g.beginPath();g.moveTo(0,-56);g.lineTo(0,-82);g.stroke();poly([[0,-82],[20,-78+Math.sin(t*3)*3],[0,-70]],'#1f9d55')}}
+function villagers(dt){const want=Math.min(24,Math.ceil(V.people/3));while(walkers.length<want){const h=V.g.map((c,i)=>c&&c.k==='house'?i:-1).filter(i=>i>=0);const i=h.length?h[Math.random()*h.length|0]:44;walkers.push({x:i%N+.5,y:(i/N|0)+.9,tx:i%N+.5,ty:(i/N|0)+.9,c:['#e5533d','#1d5fd1','#ffc53d','#8b3fbf','#119d8f'][walkers.length%5],w:0})}
+  walkers.length=want;for(const w of walkers){const d=Math.hypot(w.tx-w.x,w.ty-w.y);if(d<.05){if((w.w-=dt)<0){const paths=V.g.map((c,i)=>c&&c.k==='path'?i:-1).filter(i=>i>=0);const i=paths.length&&Math.random()<.7?paths[Math.random()*paths.length|0]:Math.random()*N*N|0;w.tx=i%N+.2+Math.random()*.6;w.ty=(i/N|0)+.55+Math.random()*.4;w.w=Math.random()*2}}else{const s=.55*dt/d;w.x+=(w.tx-w.x)*s;w.y+=(w.ty-w.y)*s}}}
+function person(w){const p=iso(w.x,w.y),bob=Math.hypot(w.tx-w.x,w.ty-w.y)>.05?Math.abs(Math.sin(T*9+w.x*5))*2:0;E(p.x,p.y,5,2.5,'rgba(0,0,0,.25)');g.fillStyle=w.c;g.beginPath();g.roundRect(p.x-4,p.y-13-bob,8,11,3);g.fill();E(p.x,p.y-17-bob,4,4,'#c98a62');E(p.x,p.y-19-bob,4,2.5,'#2a1c18')}
+function render(){const S=V?season():SEASONS[0];g.setTransform(DPR,0,0,DPR,0,0);const sky=g.createLinearGradient(0,0,0,VH);sky.addColorStop(0,'#8fd0ea');sky.addColorStop(1,'#4aa0bd');g.fillStyle=sky;g.fillRect(0,0,VW,VH);if(!V)return;
+  g.setTransform(DPR*zoom,0,0,DPR*zoom,DPR*(VW/2-camX*zoom),DPR*(VH/2-camY*zoom));
+  // the island's earth sides
+  const L=iso(0,N),R=iso(N,0),F=iso(N,N);poly([[L.x,L.y],[F.x,F.y],[F.x,F.y+34],[L.x,L.y+34]],'#8a5f3c');poly([[F.x,F.y],[R.x,R.y],[R.x,R.y+34],[F.x,F.y+34]],'#6f4a2f');
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const p=iso(x+.5,y+.5);g.save();g.translate(p.x,p.y);diamond(1.01,S.grass[(x+y)%2]);g.restore()}
+  const active=pick>=0?pick:hover;
+  if(active>=0){const p=iso(active%N+.5,(active/N|0)+.5);g.save();g.translate(p.x,p.y);diamond(1,sel==='remove'?'rgba(229,83,61,.55)':V.g[active]?'rgba(255,255,255,.3)':'rgba(255,255,255,.55)');g.restore()}
+  const rows=walkers.slice().sort((a,b)=>a.x+a.y-b.x-b.y);let wi=0;
+  for(let d=0;d<2*N-1;d++){for(let x=Math.max(0,d-N+1);x<=Math.min(N-1,d);x++){const y=d-x,i=y*N+x,c=V.g[i],p=iso(x+.5,y+.5);if(c){const pop=c.born?clamp((T-c.born)*4,0,1):1;g.save();g.translate(p.x,p.y);if(pop<1){const k=.5+pop*.5+Math.sin(pop*Math.PI)*.18;g.scale(k,k)}draw_(c.k,c.v,i);g.restore()}
+        if(i===active&&!c&&B[sel]){g.save();g.translate(p.x,p.y);g.globalAlpha=.55;draw_(sel,.2,-1);g.restore()}}
+    while(wi<rows.length&&rows[wi].x+rows[wi].y<d+2)person(rows[wi++])}
+  while(wi<rows.length)person(rows[wi++]);
+  g.setTransform(DPR,0,0,DPR,0,0);const n=night();if(n>0){g.fillStyle=`rgba(20,28,80,${n*.34})`;g.fillRect(0,0,VW,VH)}
+  if(S.name==='Monsoon'){g.strokeStyle='rgba(220,235,255,.5)';g.lineWidth=1.2;g.beginPath();for(let i=0;i<90;i++){const x=(i*97.3+T*-120)%VW,y=(i*61.7+T*640)%VH,xx=x<0?x+VW:x;g.moveTo(xx,y);g.lineTo(xx-4,y+15)}g.stroke()}
+  for(const f of floats){g.globalAlpha=clamp(f.t,0,1);g.font='900 20px system-ui';g.textAlign='center';g.lineWidth=4;g.strokeStyle='#22301f';const y=VH*.3+f.y*(1.6-f.t)*2;g.strokeText(f.text,VW/2,y);g.fillStyle='#ffe27a';g.fillText(f.text,VW/2,y);g.globalAlpha=1}}
+function icons(){const box=$('bar');box.innerHTML='';for(const k of[...KEYS,'remove']){const b=document.createElement('button');b.dataset.k=k;const c=document.createElement('canvas');c.width=192;c.height=160;g=c.getContext('2d');g.translate(96,k==='school'?128:108);g.scale(1.6,1.6);
+      if(k==='remove'){g.strokeStyle='#ff8a75';g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(-18,-36);g.lineTo(18,-4);g.moveTo(18,-36);g.lineTo(-18,-4);g.stroke()}else draw_(k,.2,-1);g=main;
+      b.append(c,k==='remove'?'Remove':B[k].name);const s=document.createElement('small');s.textContent=k==='remove'?'half back':'🪙 '+B[k].cost;b.append(s);b.onclick=()=>choose(k);box.append(b)}}
+
+/* ---------- input ---------- */
+const ptr=new Map();let moved=false,pinch=0;
+function zoomAt(f,sx,sy){const a=toWorld(sx,sy);zoom=clamp(zoom*f,.3,2.2);const b=toWorld(sx,sy);camX+=a.x-b.x;camY+=a.y-b.y;clampCam()}
+const clampCam=()=>{camX=clamp(camX,-N*TW/2,N*TW/2);camY=clamp(camY,-40,N*TH+60)};
+cv.addEventListener('pointerdown',e=>{if(state!=='run')return;e.preventDefault();audio();cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,type:e.pointerType});if(ptr.size===1)moved=false;else moved=true;pinch=0});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p){if(e.pointerType==='mouse'&&state==='run')hover=cellAt(e.clientX,e.clientY);return}
+  if(Math.hypot(e.clientX-p.sx,e.clientY-p.sy)>9)moved=true;const ox=p.x,oy=p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ptr.size===2){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoomAt(d/pinch,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d}
+  else if(moved){camX-=(e.clientX-ox)/zoom;camY-=(e.clientY-oy)/zoom;clampCam()}});
+cv.addEventListener('pointerup',e=>{const p=ptr.get(e.pointerId);ptr.delete(e.pointerId);pinch=0;if(!p||moved||ptr.size)return;tap(cellAt(e.clientX,e.clientY),p.type)});
+cv.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId);pinch=0});
+function tap(i,type){if(i<0){pick=-1;infoUI();return}
+  // a second tap on the same plot builds; paths and trees go straight down with a mouse
+  if(!V.g[i]&&B[sel]&&(pick===i||(type==='mouse'&&hover===i))){build(i,sel);pick=-1}else if(sel==='remove'&&V.g[i]&&pick===i){build(i,'remove');pick=-1}else pick=i;infoUI()}
+cv.addEventListener('wheel',e=>{e.preventDefault();if(state==='run')zoomAt(e.deltaY<0?1.12:1/1.12,e.clientX,e.clientY)},{passive:false});
+function toggle(w){if(w==='pause')paused=!paused;else speed=speed>1?1:3;$('pause').textContent=paused?'▶':'⏸';$('pause').classList.toggle('on',paused);$('fast').classList.toggle('on',speed>1)}
+$('pause').onclick=()=>toggle('pause');$('fast').onclick=()=>toggle('fast');$('zin').onclick=()=>zoomAt(1.2,VW/2,VH/2);$('zout').onclick=()=>zoomAt(1/1.2,VW/2,VH/2);
+function open(){state='run';$('menu').style.display='none';stats=compute();walkers=[];pick=-1;dayT=0;fit();ui()}
+function menu(){state='menu';pick=-1;infoUI();$('menu').style.display='flex';$('cont').style.display=stored()?'':'none';$('new').textContent=stored()?'New village':'Start building'}
+$('help').onclick=menu;$('cont').onclick=()=>{audio();V=stored()||V;open()};$('new').onclick=()=>{audio();newVillage();save();open();say('Welcome! Start with a house, a tube well and a wheat field.')};$('keep').onclick=()=>$('win').style.display='none';
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='m'){muted=!muted;return}if(state!=='run')return;if(k===' '){e.preventDefault();toggle('pause')}if(k==='f')toggle('fast');if(k==='x')choose('remove');if(k>='1'&&k<='9')choose(KEYS[+k-1]);if(k==='escape'){pick=-1;infoUI()}});
+V=stored();if(!V){newVillage()}stats=compute();icons();resize();menu();
+let last=performance.now();
+function step(dt){T+=dt;if(state!=='run'||$('win').style.display==='flex')return;if(msg&&msg.t>0){msg.t-=dt;if(msg.t<=0)questUI()}for(let i=floats.length-1;i>=0;i--)if((floats[i].t-=dt)<=0)floats.splice(i,1);
+  if(!paused){villagers(dt*speed);if(pick<0){dayT+=dt*speed;if(dayT>=DAY){dayT-=DAY;nextDay()}}}}
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!window.HOLD){step(dt);render()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+window.__tv={build,nextDay,output,render,step,choose,cellScreen(i){const p=iso(i%N+.5,(i/N|0)+.5);return{x:(p.x-camX)*zoom+VW/2,y:(p.y-camY)*zoom+VH/2}},get s(){return{V,stats,state,sel,pick,zoom}}};
+</script></body></html>

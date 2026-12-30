@@ -1,0 +1,63 @@
+{
+  "title": "Air Drawing",
+  "slug": "air-drawing",
+  "description": "Pinch and trace shapes in the air. Pinch thumb and finger to draw, open them to stop. Five shapes.",
+  "category": "camera",
+  "no": 41,
+  "line": "Pinch and trace shapes in the air.",
+  "how": "Pinch thumb and finger to draw, open them to stop. Five shapes.",
+  "keys": [
+    [
+      "Pinch",
+      "Draw"
+    ],
+    [
+      "C",
+      "Clear"
+    ],
+    [
+      "Mouse drag",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "pencil",
+    "arch",
+    "leaf"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#3d7d3a",
+  "howToPlay": [
+    "Pinch thumb and finger to draw, open them to stop.",
+    "Five shapes."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "Hand, face and body tracking (runs on your device)",
+      "who": "Google MediaPipe",
+      "source": "https://ai.google.dev/edge/mediapipe",
+      "licence": "Apache 2.0"
+    }
+  ]
+}

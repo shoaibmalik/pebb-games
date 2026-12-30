@@ -2,10 +2,48 @@
   "title": "Kite Fight",
   "slug": "kite-fight",
   "description": "Cross strings with rival kite flyers over the rooftops and cut them loose. Pick the right move to win each duel.",
-  "category": "action-and-skill",
-  "tags": ["strategy", "timing", "high score"],
-  "ages": { "min": 12, "max": 18 },
-  "controls": ["mouse", "touch", "keyboard"],
+  "category": "arcade",
+  "no": 23,
+  "line": "Cross strings and cut them loose.",
+  "how": "Pull beats steady, steady beats loose, loose beats pull. Read your rival.",
+  "keys": [
+    [
+      "Mouse",
+      "Steer"
+    ],
+    [
+      "Space",
+      "Pull"
+    ],
+    [
+      "Shift",
+      "Loose"
+    ],
+    [
+      "P",
+      "Pause"
+    ]
+  ],
+  "art": [
+    "kite",
+    "rays",
+    "ultra"
+  ],
+  "phone": true,
+  "tags": [
+    "strategy",
+    "timing",
+    "high score"
+  ],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
   "orientation": "landscape",
   "status": "live",
   "featured": false,
@@ -18,6 +56,11 @@
     "Cut kites to earn coins, then buy new kite designs in the shop."
   ],
   "credits": [
-    { "what": "Game, artwork and sound", "who": "Pebblish Games", "source": "Original, supplied by the owner", "licence": "Owned by Pebblish" }
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish Games",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
   ]
 }

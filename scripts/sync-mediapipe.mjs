@@ -14,7 +14,11 @@ await mkdir(`${out}/wasm`, { recursive: true });
 for (const f of ['vision_wasm_internal.js', 'vision_wasm_internal.wasm']) {
   await cp(`${root}node_modules/@mediapipe/tasks-vision/wasm/${f}`, `${out}/wasm/${f}`);
 }
-const model = `${root}vendor/mediapipe/pose_landmarker_lite.task`;
-try { await access(model); } catch { console.error('✗ vendor/mediapipe/pose_landmarker_lite.task is missing'); process.exit(1); }
-await cp(model, `${out}/pose_landmarker_lite.task`);
+// the ES module that standalone games (games/<slug>/game.html) import at /mediapipe/<version>/vision_bundle.mjs
+await cp(`${root}node_modules/@mediapipe/tasks-vision/vision_bundle.mjs`, `${out}/vision_bundle.mjs`);
+for (const name of ['pose_landmarker_lite', 'hand_landmarker', 'face_landmarker']) {
+  const model = `${root}vendor/mediapipe/${name}.task`;
+  try { await access(model); } catch { console.error(`✗ vendor/mediapipe/${name}.task is missing`); process.exit(1); }
+  await cp(model, `${out}/${name}.task`);
+}
 console.log(`✓ MediaPipe ${pkg.version} copied to public/mediapipe/${pkg.version}/`);

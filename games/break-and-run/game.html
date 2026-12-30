@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Break and Run: Snooker Club Tycoon</title>
+<meta name="claude:search" content="A replayable business simulation game about running a snooker club. You set a budget, rent a hall, buy tables and fittings, set prices and house rules, answer story events and try to earn back your investment. Also a club tycoon or management game.">
+<style>
+:root{color-scheme:dark;--bg:#0c1413;--card:#15221f;--line:#2b4038;--ink:#f3efe2;--mute:#9db3a8;--gold:#f2b84b;--good:#5fd08a;--bad:#ff7a6b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+#app{max-width:980px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+button{font:600 14px system-ui;color:var(--ink);background:#1f322c;border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button.on{border-color:var(--gold);background:#3a3218}
+button.go{background:var(--gold);border-color:var(--gold);color:#201600;font-size:16px;padding:13px 22px}
+h1,h2,h3{margin:0 0 6px;line-height:1.2}
+h1{font-size:clamp(30px,8vw,54px);letter-spacing:-.02em}
+p{margin:0 0 10px}
+small{color:var(--mute)}
+.screen{flex:1;min-height:0;overflow:auto;padding:14px}
+.center{text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin:10px 0 14px}
+.cards button{text-align:left;padding:14px;font-weight:400}
+.cards b{display:block;font-size:16px;margin-bottom:4px}
+#hud{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 8px;min-width:0}
+.stat small{display:block;font-size:11px}
+.stat b{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#bar{height:6px;margin:0 10px;background:#22352e;border-radius:4px;overflow:hidden}
+#bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--good));width:0;transition:width .6s}
+#floor{width:100%;height:36vh;min-height:220px;display:block;flex:none}
+#panel{flex:1;min-height:0;overflow:auto;padding:12px;border-top:1px solid var(--line);background:var(--card)}
+.set{margin-bottom:12px}
+.set>label{display:block;font-weight:700;margin-bottom:5px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 90px;font-weight:500;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:4px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right}
+.good{color:var(--good)}.bad{color:var(--bad)}
+#modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:14px;z-index:5}
+#modal>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;width:min(460px,100%);max-height:92vh;overflow:auto}
+#modal .opts{display:grid;gap:8px;margin-top:10px}
+#modal .opts button{text-align:left}
+#shot{width:100%;touch-action:none;border-radius:10px;display:block}
+@media (min-width:800px){#floor{height:46vh}}
+#three{height:34vh;min-height:200px;position:relative}
+#three canvas{position:absolute;inset:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="title" class="screen center">
+    <div id="three"></div>
+    <h1>Break &amp; Run</h1>
+    <p>Rent a real-sized hall in Rawalpindi or Islamabad and build your snooker club. Earn back every rupee within 24 months.</p>
+    <div class="row"><button class="go" id="new">New club</button><button id="cont" hidden>Continue</button></div>
+    <p id="record"></p>
+    <p><small>A game with simplified, made-up economics. It is not a business forecast.</small></p>
+  </section>
+  <section id="setup" class="screen" hidden></section>
+  <div id="hud" hidden></div>
+  <div id="bar" hidden><i></i></div>
+  <canvas id="floor" hidden aria-label="Your club floor"></canvas>
+  <section id="panel" hidden></section>
+  <section id="end" class="screen center" hidden></section>
+</div>
+<div id="modal" hidden><div role="dialog" aria-modal="true"></div></div>
+
+<script>
+// ---------- data ----------
+// Halls: size and monthly rent from Zameen.com listings seen in December 2026 (asking prices).
+const AREAS = {
+  b7: {name: 'Bahria Town Phase 7', sqft: 1800, rent: 140000, demand: 140, price: 180, posh: .55, floor: 'Hall'},
+  b8: {name: 'Bahria Town Phase 8', sqft: 3800, rent: 200000, demand: 200, price: 170, posh: .45, floor: 'Commercial hall'},
+  gulraiz: {name: 'Gulraiz', sqft: 3000, rent: 200000, demand: 205, price: 170, posh: .4, floor: 'Furnished space'},
+  dha: {name: 'DHA Phase 2', sqft: 2475, rent: 300000, demand: 160, price: 260, posh: .85, floor: 'Ground floor, corner plaza'},
+  airport: {name: 'Old Airport Road', sqft: 3500, rent: 350000, demand: 210, price: 220, posh: .6, floor: 'First floor (the listing you found)'},
+  civic: {name: 'Bahria Civic Centre', sqft: 4800, rent: 425000, demand: 260, price: 230, posh: .75, floor: 'Hall, Phase 4'},
+  satellite: {name: 'Satellite Town', sqft: 4000, rent: 460000, demand: 270, price: 210, posh: .55, floor: 'Commercial Market'},
+  saddar: {name: 'Saddar', sqft: 4500, rent: 600000, demand: 340, price: 210, posh: .45, floor: 'Top floor'},
+  f10: {name: 'F-10 Markaz, Islamabad', sqft: 5000, rent: 1100000, demand: 330, price: 380, posh: 1, floor: 'Commercial floor'}
+};
+const ORIGINS = {
+  saver: {name: 'First-time owner', rep: 40, blurb: 'Nobody knows you yet.'},
+  player: {name: 'Former champion', rep: 58, blurb: 'Your name brings players, but you lack business habits: wages cost 8% more.'}
+};
+const TABLES = {
+  used: {name: 'Used 6×12', cost: 220000, q: .86, wear: 1.5},
+  local: {name: 'New, wood cushion', cost: 350000, q: 1, wear: 1},
+  steel: {name: 'New, steel cushion', cost: 500000, q: 1.1, wear: .85},
+  pro: {name: 'Imported', cost: 1200000, q: 1.24, wear: .65}
+};
+const units = (s, per) => Math.ceil(AREAS[s.area].sqft / per);
+// Single-choice fit-out items: [name, cost, appeal]
+const FIT = {
+  balls: {label: 'Balls, cues, lamp and scoreboard (each table)', opts: [['Local set', s => 45000 * (s.n + s.rooms), 1], ['Aramith balls and better cues', s => 100000 * (s.n + s.rooms), 1.05]]},
+  interior: {label: 'Ceiling, paint and floor', opts: [['Paint and tube lights', s => AREAS[s.area].sqft * 120, .9], ['Gypsum ceiling and carpet tiles', s => AREAS[s.area].sqft * 450, 1], ['Premium: cove lights, panels, wood', s => AREAS[s.area].sqft * 1000, 1.12]]},
+  cool: {label: 'Cooling', opts: [['Fans only', s => units(s, 500) * 12000, 1], ['1.5 ton inverter splits', s => units(s, 600) * 165000, 1], ['4 ton floor-standing ACs', s => units(s, 1600) * 650000, 1.04]]},
+  seat: {label: 'Seating', opts: [['Benches', s => 15000 * (s.n + s.rooms), .95], ['Sofa sets', s => 60000 * (s.n + s.rooms), 1.04], ['Sofas plus a lounge', s => 60000 * (s.n + s.rooms) + 450000, 1.1]]},
+  counter: {label: 'Counter and canteen', opts: [['Cash desk only', s => 40000, 1], ['Tea and snacks counter', s => 180000, 1], ['Full canteen: fridge, freezer, kitchen', s => 550000, 1]]},
+  solar: {label: 'Solar (needs roof space the landlord agrees to)', opts: [['No solar', s => 0, 1], ['10 kW on-grid: off during load-shedding', s => 1150000, 1], ['10 kW hybrid with battery', s => 1800000, 1], ['20 kW hybrid with battery', s => 3300000, 1], ['30 kW hybrid with battery', s => 4600000, 1]]},
+  power: {label: 'Power backup (a hybrid solar battery replaces the UPS)', opts: [['None', s => 0, 1], ['UPS for lights and fans', s => 300000, 1], ['Diesel generator (runs ACs)', s => 1100000, 1]]}
+};
+const EXTRAS = {
+  cctv: {name: 'CCTV cameras', cost: 120000, info: 'less theft and fewer fights'},
+  tv: {name: 'Two big TVs', cost: 220000, info: 'match nights'},
+  sign: {name: 'Front signboard', cost: 180000, info: 'more walk-ins'}
+};
+const ROOM_COST = 450000 + 165000 + 120000; // partition and door, its own AC, private sofa
+const space = (s, n = s.n, rooms = s.rooms) => 400 + n * 300 + rooms * 420 + (s.seat === 2 ? 300 : 0);
+const rooms_ = s => s.n + s.rooms;
+function bill(d) {
+  const a = AREAS[d.area], rows = [
+    ['Security deposit and advance (3 months)', a.rent * 3], ['Agent commission', a.rent],
+    ['Wiring, washrooms, meter load and registration', a.sqft * 100 + 150000],
+    [`${d.n} open tables: ${TABLES[d.table].name}`, d.n * TABLES[d.table].cost]];
+  if (d.rooms) rows.push([`${d.rooms} private room(s): partition, AC, sofa`, d.rooms * ROOM_COST], [`${d.rooms} private room table(s)`, d.rooms * TABLES[d.table].cost]);
+  for (const [k, f] of Object.entries(FIT)) rows.push([f.opts[d[k]][0], f.opts[d[k]][1](d)]);
+  for (const [k, x] of Object.entries(EXTRAS)) if (d[k]) rows.push([x.name, x.cost]);
+  return rows.filter(r => r[1]);
+}
+const setupCost = d => bill(d).reduce((v, r) => v + r[1], 0);
+function sync(s) { s.up = {ac: s.cool > 0, ups: s.power > 0, cctv: !!s.cctv, solar: !!s.solar, lounge: s.seat === 2}; }
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const HEAT = [0,0,.15,.45,.85,1,.9,.85,.7,.4,.05,0];
+const LIMIT = 24;
+const DEMAND = .74;
+
+// ---------- events ----------
+// Each option: label, result text, effects. odds = chance of the good branch, with "else" for the bad one.
+const EV = (id, title, text, options, when) => ({id, title, text, options, when});
+const EVENTS = [
+  EV('shed', 'Long load-shedding', 'The power company announces heavy cuts this month.', [
+    ['Rent a generator', 'Tables stayed lit.', {cash: -45000}],
+    ['Close during cuts', 'Players drifted elsewhere.', {mod: .82, rep: -4}]], s => !s.up.ups),
+  EV('rival', 'A rival opens nearby', '"Royal Cue" puts up a banner: frames at a discount.', [
+    ['Cut your price for a while', 'You held your regulars.', {cash: -40000, rep: 3, flag: 'rival'}],
+    ['Compete on quality: new cloth', 'Serious players noticed.', {cash: -90000, rep: 8, cloth: 100, flag: 'rival'}],
+    ['Ignore them', 'Some tables sit empty.', {mod: .8, months: 3, flag: 'rival'}]], s => s.month > 3),
+  EV('rivalfall', 'The rival is struggling', 'Royal Cue\'s owner offers you his regulars list and two staff.', [
+    ['Buy the list', 'A new crowd walks in.', {cash: -60000, mod: 1.18, months: 6}],
+    ['Wish him well', 'Word spreads that you are decent.', {rep: 5}]], s => s.flags.rival && s.month > 9),
+  EV('bilal', 'A kid with a gift', 'Bilal, 19, clears tables like a pro but cannot pay.', [
+    ['Coach him free', 'He practises every morning. People come to watch.', {cash: -12000, rep: 4, flag: 'bilal'}],
+    ['No free frames', 'He moves to another club.', {rep: -2}]], s => !s.flags.bilal),
+  EV('bilalwin', 'Bilal reaches a city final', 'He wants your help with travel and a new cue.', [
+    ['Back him fully', 'He wins! Your club is in every conversation.', {cash: -35000, rep: 15, mod: 1.2, months: 5, win: 'mentor'}, .65, 'He lost a close final, but people respect you.', {cash: -35000, rep: 5}],
+    ['Just send good wishes', 'He thanks you politely.', {}]], s => s.flags.bilal && s.month > 7),
+  EV('tourney', 'Weekend tournament?', 'Regulars ask for a knockout with prize money.', [
+    ['Host it and play the opening shot', 'Time for your trick shot.', {cash: -30000, shot: true}],
+    ['Host a small one', 'A busy, friendly weekend.', {cash: -10000, rep: 5, mod: 1.08}],
+    ['Not now', 'They grumble a little.', {rep: -2}]]),
+  EV('udhaar', 'The long khata', 'A popular group owes a pile of udhaar.', [
+    ['Demand payment', 'Most of it came back. They sulk.', {cash: 28000, rep: -3}],
+    ['Forgive half', 'Loyalty has a price.', {cash: 12000, rep: 3}],
+    ['Let it ride', 'You may never see it.', {rep: 1}, .25, 'They vanished, owing everything.', {cash: -20000}]], s => s.udhaar > 0),
+  EV('cloth', 'Torn cloth', 'A wild cue rips the baize on your best table.', [
+    ['Replace it today', 'Smooth again.', {cash: -28000, cloth: 25}],
+    ['Patch it', 'Players complain about the bump.', {cash: -4000, rep: -4}]]),
+  EV('fight', 'Argument over a foul', 'Two players are nearly swinging cues.', [
+    ['Ban both for a week', 'Calm returns. Families trust the place.', {rep: 3, mod: .97}],
+    ['Buy them chai and settle it', 'It ends in laughter.', {cash: -500, rep: 2}, .6, 'It broke out again and a lamp died.', {cash: -18000, rep: -5}]]),
+  EV('raid', 'Police at the door', 'They heard there is betting on your tables.', [
+    ['Show your CCTV and rules', 'They seal the club for a few days anyway.', {cash: -80000, rep: -14, mod: .7}],
+    ['Cooperate and stop betting for good', 'A fine, and a lesson.', {cash: -60000, rep: -8, mod: .8, rule: 'nobet'}]], s => s.bet),
+  EV('parents', 'Angry parents', 'A father found his school-age son here in class hours.', [
+    ['Start checking ages', 'You lose some afternoons and gain respect.', {rep: 4, rule: 'adults'}],
+    ['Brush it off', 'The mohalla talks.', {rep: -10, mod: .9, months: 2}]], s => s.kids),
+  EV('timing', 'Early closing order', 'A notice says businesses must shut early this month.', [
+    ['Comply', 'Fewer evening frames.', {mod: .78}],
+    ['Stay open behind the shutter', 'Nobody noticed. This time.', {mod: 1}, .55, 'Caught: fined and shamed.', {cash: -70000, rep: -9, mod: .8}]]),
+  EV('rent', 'The landlord wants more', 'Your lease comes up for renewal.', [
+    ['Negotiate', 'He settles for a small rise.', {rentx: 1.05}, .6, 'He did not budge.', {rentx: 1.15}],
+    ['Sign a longer lease now', 'A fair rise, locked in.', {rentx: 1.08}]], s => s.month > 0 && s.month % 12 === 0),
+  EV('corp', 'An office booking', 'A software company wants your floor for a staff night.', [
+    ['Accept', 'Easy money and new faces.', {cash: 45000, rep: 2}],
+    ['Protect your regulars', 'They appreciate it.', {rep: 4}]], s => s.rep > 50),
+  EV('tiktok', 'A trick shot goes viral', 'Someone filmed a wild double in your club.', [
+    ['Boost it with ads', 'Queues at the door.', {cash: -20000, mod: 1.3, months: 2, rep: 4}],
+    ['Enjoy the free fame', 'A nice bump.', {mod: 1.12}]]),
+  EV('theft', 'Missing cash', 'The till is short at closing.', [
+    ['Start a daily closing sheet', 'Leaks stop.', {cash: -9000, rep: 1}],
+    ['Trust the team', 'It happens again.', {cash: -35000}]], s => !s.up.cctv),
+  EV('pass', 'Student monthly pass?', 'College students ask for a flat monthly deal.', [
+    ['Offer it', 'Afternoons fill up.', {cash: 15000, mod: 1.14, months: 4}],
+    ['Keep per-frame only', 'No change.', {}]]),
+  EV('partner', 'A partner offers cash', 'A cousin wants 15% of profit for money now.', [
+    ['Take Rs 6 lakh', 'Breathing room, smaller share.', {cash: 600000, share: .15}],
+    ['Stay independent', 'All yours.', {}]], s => !s.share && s.cash < 800000),
+  EV('dengue', 'Smog and sickness', 'People stay home this month.', [
+    ['Deep clean and give free tea', 'Regulars still come.', {cash: -12000, mod: .93, rep: 2}],
+    ['Ride it out', 'A quiet month.', {mod: .84}]], s => [10,11,0].includes(s.month % 12)),
+  EV('eid', 'Eid rush', 'The whole city wants a table.', [
+    ['Stay open late with extra pay', 'A bumper week.', {cash: -18000, mod: 1.25}],
+    ['Normal hours', 'Still busy.', {mod: 1.08}]], s => s.month % 12 === 2 || s.month % 12 === 5),
+  EV('cricket', 'Big cricket series', 'Everyone is glued to the match.', [
+    ['Put up a big screen', 'They watch and then they play.', {cash: -40000, mod: 1.1, months: 3}],
+    ['Offer match-hour discounts', 'Tables tick over.', {cash: -8000}],
+    ['Do nothing', 'Empty afternoons.', {mod: .86}]]),
+  EV('cues', 'Cheap cues for sale', 'A dealer offers a bundle from a closed club.', [
+    ['Buy the bundle', 'Good cues, happy players.', {cash: -16000, rep: 5}, .7, 'Half of them are warped.', {cash: -16000, rep: -2}],
+    ['Pass', 'Safe choice.', {}]])
+];
+
+// ---------- state ----------
+let S = null, draft = null, busy = 0, popups = [];
+const $ = id => document.getElementById(id);
+const rs = n => (n < 0 ? '−' : '') + (Math.abs(n) >= 1e7 ? (Math.abs(n) / 1e7).toFixed(2) + ' crore' : Math.abs(n) >= 100000 ? (Math.abs(n) / 100000).toFixed(1) + ' lakh' : Math.round(Math.abs(n) / 1000) + 'k');
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const store = {get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
+
+function newGame(d) {
+  const spent = setupCost(d), o = ORIGINS[d.origin];
+  const s = {...d, v: 2, cash: d.budget - spent, invested: spent, earned: 0, rep: o.rep, cloth: 100,
+    month: 0, price: AREAS[d.area].price, rate: AREAS[d.area].price * 5, hours: 14, staff: 0, udhaar: 1, canteen: Math.min(d.counter, 1), ads: 0, bet: false, kids: false,
+    flags: {}, mods: [], rentx: 1, share: 0, loan: 0, loanPay: 0, loanUsed: false, history: [], seen: [], badges: [],
+    trend: .92 + Math.random() * .18, phase: 'plan', queue: [], note: '', last: null};
+  s.staff = staffNeed(s); sync(s); return s;
+}
+// Saves from the first version of the game keep going on the new rules.
+function migrate(s) {
+  if (s && typeof s.solar !== 'number' && s.v === 2) s.solar = s.solar ? 1 : 0;
+  if (!s || s.v === 2) return s;
+  const area = {adiala: 'b8', satellite: 'satellite', saddar: 'saddar'}[s.area] || 'airport';
+  const next = {...s, v: 2, area, origin: s.origin === 'player' ? 'player' : 'saver', budget: 0, rooms: 0, balls: 0, interior: 1, cool: s.up.ac ? 1 : 0, seat: s.up.lounge ? 2 : 0, counter: s.canteen, power: s.up.ups ? 2 : 0, solar: s.up.solar ? 1 : 0, cctv: !!s.up.cctv, tv: false, sign: false, rate: AREAS[area].price * 5, loanPay: s.loan ? 45000 : 0};
+  sync(next); return next;
+}
+const staffNeed = s => Math.max(2, Math.ceil(rooms_(s) / 3) + 1 + (s.canteen === 2 ? 1 : 0));
+
+// ---------- economy ----------
+// Commercial supply: about Rs 39.76 a unit (5 kW and above) before surcharge, fuel adjustment and taxes,
+// taken as Rs 60 all-in, plus Rs 1,250 per kW a month fixed charge (Rs 1,475 with GST).
+const UNIT_RATE = 60, KW_CHARGE = 1475, EXPORT_RATE = 8.13;
+// Solar: units a month from each kW in Islamabad and Rawalpindi (about 86 in December and January, 158 in May).
+const SUN = [86, 100, 125, 145, 158, 150, 125, 120, 128, 120, 100, 86];
+const SOLAR_KW = [0, 10, 10, 20, 30], BATTERY_UNITS = [0, 0, 300, 600, 900];
+const hybrid = s => s.solar >= 2;
+function power(s, m) {
+  const a = AREAS[s.area], heat = HEAT[m], hrs = s.hours * 30, fanSeason = Math.min(1, .25 + heat * 1.5);
+  const splits = (s.cool === 1 ? units(s, 600) : 0) + s.rooms, big = s.cool === 2 ? units(s, 1600) : 0;
+  const acKw = splits * 1.4 + big * 3.8;
+  // [running kW, hours a month]
+  const loads = [
+    [rooms_(s) * .2, hrs * .8],                       // table lamps
+    [a.sqft * .0008, hrs],                            // hall lights
+    [Math.ceil(a.sqft / 150) * .08, hrs * fanSeason], // fans
+    [acKw, hrs * heat],                               // air conditioning
+    [[.1, .5, 1.3][s.canteen], 720],                  // fridges, kettle, freezer
+    [(s.tv ? .3 : 0) + (s.cctv ? .1 : 0) + .15, hrs]  // TVs, cameras, small items
+  ];
+  const kwh = loads.reduce((v, [kw, h]) => v + kw * h, 0);
+  const peakKw = loads.reduce((v, [kw]) => v + kw, 0) * .7;
+  // Panels only produce by day, when the club uses about half its units. A battery carries some into the evening.
+  const made = SOLAR_KW[s.solar] * SUN[m], direct = Math.min(made, kwh * .5);
+  const stored = Math.min(made - direct, BATTERY_UNITS[s.solar], kwh - direct);
+  const solar = direct + stored, sold = made - solar;
+  const fuel = s.power === 2 ? 90000 : 0;
+  return {kwh, made, solar, sold, grid: kwh - solar, cost: Math.max(0, (kwh - solar) * UNIT_RATE - sold * EXPORT_RATE) + peakKw * KW_CHARGE + fuel};
+}
+
+function forecast(s, noise = 1) {
+  const a = AREAS[s.area], t = TABLES[s.table], m = s.month % 12, heat = HEAT[m];
+  const appeal = Object.entries(FIT).reduce((v, [k, f]) => v * f.opts[s[k]][2], 1) * (s.tv ? 1.03 : 1);
+  const comfort = s.cool ? 1 + heat * .04 : 1 - heat * .28;
+  const tolerance = a.price * t.q * appeal * (.8 + s.rep / 250);
+  const price = clamp(Math.pow(tolerance / s.price, 1.7), .15, 1.7);
+  const rep = .55 + s.rep / 100 * .85;
+  const condition = .7 + s.cloth / 100 * .3;
+  const hours = .45 + .55 * Math.min(s.hours, 18) / 14;
+  const policy = [1, 1.07, 1.17][s.udhaar] * (s.bet ? 1.14 : 1) * (s.kids ? 1.09 : 1) * [1, 1.08, 1.17][s.ads] * (s.sign ? 1.05 : 1);
+  const mods = s.mods.reduce((v, x) => v * x.v, 1);
+  const pull = DEMAND * s.trend * rep * condition * comfort * hours * policy * mods * noise;
+  const demand = a.demand * pull * price;
+  const need = staffNeed(s), staffed = Math.min(1, .55 + .45 * s.staff / need);
+  const backup = s.power === 2 ? 1 : hybrid(s) ? .98 : s.power === 1 ? .97 : .91;
+  const capacity = s.n * s.hours * 2.1 * .8;
+  const frames = Math.min(demand * staffed * backup, capacity);
+  const table = frames * 30 * s.price;
+  // Private rooms are sold by the hour.
+  const wanted = a.posh * 16 * pull * clamp(Math.pow(tolerance * 5 / s.rate, 1.8), .1, 1.6) * (s.seat ? 1.15 : .85);
+  const roomHours = Math.min(wanted, s.rooms * s.hours * .75) * staffed * backup;
+  const rooms = roomHours * 30 * s.rate;
+  const canteen = (frames + roomHours * 2) * 30 * [0, 12, 30][s.canteen] * (s.staff >= need ? 1 : .6);
+  const bad = (table + rooms) * [0, .02, .075][s.udhaar] * (s.cctv ? .7 : 1);
+  const rent = a.rent * s.rentx;
+  const wages = s.staff * (s.month < 12 ? 40000 : 44000) * (s.origin === 'player' ? 1.08 : 1);
+  const pw = power(s, m), electricity = pw.cost;
+  const other = rooms_(s) * 3500 + 20000 + [0, 6000, 30000][s.canteen] + [0, 15000, 40000][s.ads];
+  const loan = s.loan ? s.loanPay : 0;
+  const costs = rent + wages + electricity + other + bad + loan;
+  const gross = table + rooms + canteen - costs;
+  const partner = gross > 0 ? gross * s.share : 0;
+  return {kwh: pw.kwh, pw, frames, roomHours, capacity, use: capacity ? frames / capacity : 0, roomUse: s.rooms ? roomHours / (s.rooms * s.hours) : 0, table, rooms, canteen, rent, wages, electricity, other, bad, loan, partner, profit: gross - partner, need};
+}
+
+function applyEffects(s, f) {
+  if (f.cash) s.cash += f.cash, s.earned += f.cash > 0 && f.share ? 0 : f.cash;
+  if (f.rep) s.rep = clamp(s.rep + f.rep, 0, 100);
+  if (f.cloth) s.cloth = clamp(s.cloth + f.cloth, 0, 100);
+  if (f.mod && f.mod !== 1) s.mods.push({v: f.mod, left: f.months || 1});
+  if (f.rentx) s.rentx *= f.rentx;
+  if (f.share) s.share = f.share;
+  if (f.flag) s.flags[f.flag] = true;
+  if (f.rule === 'nobet') s.bet = false;
+  if (f.rule === 'adults') s.kids = false;
+  if (f.win) badge(s, f.win);
+}
+
+const BADGES = {first: 'First profitable month', lakh: 'Rs 2 lakh in a month', full: 'House full: 80% table use', legend: 'Reputation 90', mentor: 'Champion maker', clean: 'Finished without ever allowing betting', shot: 'Potted the exhibition black'};
+function badge(s, id) { if (!s.badges.includes(id)) s.badges.push(id); }
+
+function pickEvents(s) {
+  const out = [];
+  const can = EVENTS.filter(e => (!e.when || e.when(s)) && !s.seen.slice(-7).includes(e.id));
+  const forced = can.find(e => e.id === 'raid' && Math.random() < .2) || can.find(e => e.id === 'parents' && Math.random() < .18) || can.find(e => e.id === 'rent');
+  if (forced) out.push(forced);
+  const count = Math.random() < .25 ? 2 : 1;
+  const pool = can.filter(e => !['raid', 'parents', 'rent'].includes(e.id));
+  while (out.length < count && pool.length) out.push(pool.splice(Math.random() * pool.length | 0, 1)[0]);
+  return out.map(e => e.id);
+}
+
+function closeMonth(s) {
+  const r = forecast(s, .93 + Math.random() * .14);
+  s.cash += r.profit; s.earned += r.profit;
+  s.cloth = clamp(s.cloth - r.frames / s.n * .4 * TABLES[s.table].wear, 0, 100);
+  // Reputation drifts with service, condition and price fairness.
+  const fair = s.price / (AREAS[s.area].price * TABLES[s.table].q * FIT.interior.opts[s.interior][2]);
+  let d = (s.staff >= r.need ? 1.2 : -4) + (s.cloth > 70 ? .8 : s.cloth < 40 ? -4 : -.5) + (fair > 1.35 ? -3 : fair < .9 ? 1 : 0) + s.ads * .7 + (s.seat === 2 ? .6 : 0) + (s.interior === 2 ? .5 : s.interior === 0 ? -.5 : 0) + (s.canteen === 2 ? .6 : 0) - (s.bet ? 1.5 : 0) - (r.use > .93 ? 2 : 0) - (s.rep > 75 ? 1 : 0);
+  s.rep = clamp(s.rep + d, 0, 100);
+  s.mods.forEach(m => m.left--); s.mods = s.mods.filter(m => m.left > 0);
+  if (s.loan) s.loan--;
+  s.history.push(r.profit); s.last = r; s.month++;
+  if (r.profit > 0) badge(s, 'first');
+  if (r.profit >= 200000) badge(s, 'lakh');
+  if (r.use >= .8) badge(s, 'full');
+  if (s.rep >= 90) badge(s, 'legend');
+  return r;
+}
+
+function outcome(s) {
+  if (s.earned >= s.invested) return 'won';
+  if (s.cash < 0 && s.loanUsed) return 'bankrupt';
+  if (s.month >= LIMIT) return 'time';
+  return null;
+}
+
+// ---------- screens ----------
+function show(...ids) { ['title', 'setup', 'hud', 'bar', 'floor', 'panel', 'end'].forEach(i => $(i).hidden = !ids.includes(i)); if (ids.includes('floor')) sizeFloor(); }
+function modal(html) { const m = $('modal'); m.firstElementChild.innerHTML = html; m.hidden = false; return m.firstElementChild; }
+const closeModal = () => $('modal').hidden = true;
+
+function fitsSpace(d) { return space(d) <= AREAS[d.area].sqft; }
+function trim(d) { while (!fitsSpace(d) && d.n > 2) d.n--; while (!fitsSpace(d) && d.rooms > 0) d.rooms--; if (!fitsSpace(d) && d.seat === 2) d.seat = 1; }
+// A sensible starting layout for the chosen hall and money, keeping a cash cushion.
+function suggest(d) {
+  const a = AREAS[d.area];
+  Object.assign(d, {table: 'local', rooms: 0, balls: 0, interior: 1, cool: 1, seat: 1, counter: 1, power: 1, solar: 0, cctv: true, tv: false, sign: true, n: 3});
+  const room = () => d.budget - setupCost(d) - a.rent * 2;
+  while (fitsSpace({...d, n: d.n + 1}) && d.n < Math.round(a.demand / 22)) { d.n++; if (room() < 0) { d.n--; break; } }
+  if (room() < 0) Object.assign(d, {table: 'used', interior: 0, cool: 0, seat: 0, sign: false, power: 0});
+}
+function fitNote(k) { const t = {...draft, area: k}; suggest(t); if (setupCost(t) > draft.budget) return ''; const low = t.n < Math.min(5, Math.floor((AREAS[k].sqft - 400) / 300)); return `<b style="display:inline;font-size:14px" class="${low ? 'bad' : 'good'}">Your money fits about ${t.n} tables${low ? ', tight' : ''}</b>`; }
+const minBudget = k => { const d = {area: k, budget: 0, table: 'used', n: 3, rooms: 0, balls: 0, interior: 0, cool: 0, seat: 0, counter: 0, solar: 0, power: 0}; return setupCost(d) + AREAS[k].rent; };
+
+function setup(step = 0) {
+  show('setup');
+  const el = $('setup'), y = el.scrollTop, d = draft;
+  const nav = (ok, label) => `<div class="row"><button id="back">Back</button><button class="go" id="next" ${ok ? '' : 'disabled'}>${label}</button></div>`;
+  if (step === 0) el.innerHTML = `<h2>Your money and your name</h2>
+    <div class="set"><label for="budget">Budget: <output id="bv">Rs ${rs(d.budget)}</output></label><input id="budget" type="range" min="2500000" max="30000000" step="250000" value="${d.budget}"></div>
+    <div class="cards">${Object.entries(ORIGINS).map(([k, o]) => `<button data-v="${k}" class="${d.origin === k ? 'on' : ''}" aria-pressed="${d.origin === k}"><b>${o.name}</b>${o.blurb}</button>`).join('')}</div>` + nav(true, 'Find a hall');
+  if (step === 1) el.innerHTML = `<h2>Pick a hall</h2><p><small>Budget Rs ${rs(d.budget)}. Sizes and rents are Zameen.com asking prices seen in December 2026; frame prices and crowds are game estimates.</small></p>
+    <div class="cards">${Object.entries(AREAS).map(([k, a]) => `<button data-v="${k}" ${minBudget(k) > d.budget ? 'disabled' : ''} class="${d.area === k ? 'on' : ''}"><b>${a.name}</b>${a.floor} · ${a.sqft.toLocaleString()} sq ft<br>Rent Rs ${rs(a.rent)} a month<br>${fitNote(k)}<br><small>Crowd ${'●'.repeat(Math.ceil(a.demand / 70))} · frames around Rs ${a.price} · private rooms ${a.posh > .7 ? 'in demand' : 'niche'}${minBudget(k) > d.budget ? `<br>Needs about Rs ${rs(minBudget(k))}` : ''}</small></button>`).join('')}</div>` + nav(d.area && minBudget(d.area) <= d.budget, 'Fit it out');
+  if (step === 2) {
+    const a = AREAS[d.area], rows = bill(d), cost = setupCost(d), left = d.budget - cost, used = space(d);
+    const step_ = (key, label, min) => `<div class="set"><label>${label}: ${d[key]}</label><div class="seg"><button data-step="${key}" data-by="-1" ${d[key] <= min ? 'disabled' : ''}>− Remove</button><button data-step="${key}" data-by="1" ${fitsSpace({...d, [key]: d[key] + 1}) ? '' : 'disabled'}>+ Add</button></div></div>`;
+    el.innerHTML = `<h2>Fit out ${a.name}</h2>
+      <p><small>${used.toLocaleString()} of ${a.sqft.toLocaleString()} sq ft used (a full table needs about 300).</small></p>
+      <div class="set"><label>Table quality</label><div class="seg">${Object.entries(TABLES).map(([k, t]) => `<button data-table="${k}" class="${d.table === k ? 'on' : ''}">${t.name}<br><small>Rs ${rs(t.cost)}</small></button>`).join('')}</div></div>
+      ${step_('n', 'Open tables', 2)}${step_('rooms', 'Private rooms (each with a table)', 0)}
+      ${Object.entries(FIT).map(([k, f]) => `<div class="set"><label>${f.label}</label><div class="seg">${f.opts.map((o, i) => `<button data-fit="${k}" data-i="${i}" class="${d[k] === i ? 'on' : ''}" ${(k === 'seat' && i === 2 && !fitsSpace({...d, seat: 2})) || (k === 'power' && i === 1 && hybrid(d)) ? 'disabled' : ''}>${o[0]}<br><small>Rs ${rs(o[1](d))}</small></button>`).join('')}</div></div>`).join('')}
+      <div class="set"><label>Extras</label><div class="seg">${Object.entries(EXTRAS).map(([k, x]) => `<button data-x="${k}" class="${d[k] ? 'on' : ''}" aria-pressed="${!!d[k]}">${x.name}<br><small>Rs ${rs(x.cost)} · ${x.info}</small></button>`).join('')}</div></div>
+      <h3>Your opening bill</h3><table>${rows.map(r => `<tr><td>${r[0]}</td><td>Rs ${rs(r[1])}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>Rs ${rs(cost)}</b></td></tr></table>
+      <table><tr><td><b>Power at 14 hours a day</b></td><td><b>January · June</b></td></tr>${(() => { const [w, h] = [0, 5].map(m => power({...d, hours: 14, canteen: Math.min(d.counter, 1)}, m)); const n = v => Math.round(v).toLocaleString(); return `<tr><td>Units used</td><td>${n(w.kwh)} · ${n(h.kwh)}</td></tr>${w.made ? `<tr><td>From solar</td><td>${n(w.solar)} · ${n(h.solar)}</td></tr><tr><td>From the grid</td><td>${n(w.grid)} · ${n(h.grid)}</td></tr>` : ''}<tr><td>Bill</td><td>Rs ${rs(w.cost)} · Rs ${rs(h.cost)}</td></tr>`; })()}</table>
+      <p role="status">Cash left to run on: <b class="${left < a.rent * 2 ? 'bad' : 'good'}">Rs ${rs(left)}</b>${left < a.rent * 2 && left >= 0 ? ' · less than two months of rent, risky' : ''}</p>` + nav(left >= 0 && used <= a.sqft, 'Cut the ribbon');
+    el.querySelectorAll('[data-table]').forEach(b => b.onclick = () => { d.table = b.dataset.table; setup(2); });
+    el.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { d[b.dataset.step] += +b.dataset.by; setup(2); });
+    el.querySelectorAll('[data-fit]').forEach(b => b.onclick = () => { d[b.dataset.fit] = +b.dataset.i; if (hybrid(d) && d.power === 1) d.power = 0; trim(d); setup(2); });
+    el.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { d[b.dataset.x] = !d[b.dataset.x]; setup(2); });
+  }
+  el.querySelectorAll('.cards [data-v]').forEach(b => b.onclick = () => { if (step === 0) d.origin = b.dataset.v; else d.area = b.dataset.v; setup(step); });
+  const range = el.querySelector('#budget');
+  if (range) range.oninput = () => { d.budget = +range.value; el.querySelector('#bv').textContent = 'Rs ' + rs(d.budget); };
+  el.querySelector('#back').onclick = () => step ? setup(step - 1) : title();
+  el.querySelector('#next').onclick = () => {
+    if (step === 1) suggest(d);
+    if (step < 2) { el.scrollTop = 0; setup(step + 1); } else { S = newGame(d); play(); }
+  };
+  el.scrollTop = y;
+}
+
+function hud() {
+  const s = S;
+  $('hud').innerHTML = [['Month', `${MONTHS[s.month % 12]} · ${Math.min(s.month + 1, LIMIT)}/${LIMIT}`], ['Cash (Rs)', `<span class="${s.cash < 0 ? 'bad' : ''}">${rs(s.cash)}</span>`], ['Reputation', `★ ${Math.round(s.rep)}`], ['Paid back', `${Math.round(clamp(s.earned / s.invested * 100, 0, 100))}%`]]
+    .map(([a, b]) => `<div class="stat"><small>${a}</small><b>${b}</b></div>`).join('');
+  $('bar').firstElementChild.style.width = clamp(s.earned / s.invested * 100, 0, 100) + '%';
+}
+
+function play() { show('hud', 'bar', 'floor', 'panel'); save(); hud(); ({plan, events: nextEvent, report})[S.phase](); }
+function save() { store.set('breakrun', S); }
+
+function seg(label, key, names) {
+  return `<div class="set"><label>${label}</label><div class="seg">${names.map(([v, n]) => `<button data-set="${key}" data-v="${v}" class="${S[key] === v ? 'on' : ''}" aria-pressed="${S[key] === v}">${n}</button>`).join('')}</div></div>`;
+}
+
+function plan() {
+  S.phase = 'plan'; hud();
+  const s = S, f = forecast(s), p = $('panel'), top = p.scrollTop;
+  const stepper = Array.from({length: Math.max(6, f.need + 3)}, (_, i) => [i + 1, i + 1]);
+  const addable = [...Object.entries(EXTRAS).filter(([k]) => !s[k]).map(([k, x]) => [`x:${k}`, x.name, x.cost, x.info]),
+    ...Object.entries(FIT).filter(([k, v]) => s[k] < v.opts.length - 1 && (k !== 'seat' || s[k] < 1 || space({...s, seat: 2}) <= AREAS[s.area].sqft)).map(([k, v]) => { const i = k === 'power' && hybrid(s) ? 2 : s[k] + 1; return [`f:${k}`, v.opts[i][0], Math.max(0, v.opts[i][1](s) - v.opts[s[k]][1](s) * .4), 'upgrade']; })];
+  const fits = (n, r) => space(s, n, r) <= AREAS[s.area].sqft;
+  p.innerHTML = `<p>${s.note || 'Set your month, then open the doors.'}</p>
+    <div class="set"><label for="price">Price per frame: Rs <output id="pv">${s.price}</output></label><input id="price" type="range" min="80" max="600" step="10" value="${s.price}"></div>
+    ${s.rooms ? `<div class="set"><label for="rate">Private room per hour: Rs <output id="rv">${s.rate}</output></label><input id="rate" type="range" min="400" max="3000" step="50" value="${s.rate}"></div>` : ''}
+    ${seg('Opening hours', 'hours', [[10, '10 h'], [14, '14 h'], [18, '18 h']])}
+    ${seg(`Staff (you need ${f.need})`, 'staff', stepper)}
+    ${seg('Udhaar (credit)', 'udhaar', [[0, 'Cash only'], [1, 'Regulars'], [2, 'Open khata']])}
+    ${seg('Canteen', 'canteen', [[0, 'Closed'], [1, 'Chai and snacks'], [2, 'Full menu']].slice(0, s.counter + 1))}
+    ${seg('Marketing', 'ads', [[0, 'Word of mouth'], [1, 'Flyers 15k'], [2, 'Social ads 40k']])}
+    ${seg('Side bets on tables', 'bet', [[false, 'Banned'], [true, 'Look away (risky)']])}
+    ${seg('School-age players', 'kids', [[false, 'Not allowed'], [true, 'Let them in (risky)']])}
+    <div class="set"><label>Buy and improve <small>(adds to what you must earn back)</small></label><div class="seg">
+      <button id="recloth" ${s.cloth > 90 || s.cash < rooms_(s) * 30000 ? 'disabled' : ''}>New cloth<br><small>Now ${Math.round(s.cloth)}% · Rs ${rs(rooms_(s) * 30000)}</small></button>
+      <button data-add="n" ${!fits(s.n + 1, s.rooms) || s.cash < TABLES[s.table].cost + 60000 ? 'disabled' : ''}>Add a table<br><small>${fits(s.n + 1, s.rooms) ? 'Rs ' + rs(TABLES[s.table].cost + 60000) : 'No floor space'}</small></button>
+      <button data-add="rooms" ${!fits(s.n, s.rooms + 1) || s.cash < ROOM_COST + TABLES[s.table].cost ? 'disabled' : ''}>Build a private room<br><small>${fits(s.n, s.rooms + 1) ? 'Rs ' + rs(ROOM_COST + TABLES[s.table].cost) : 'No floor space'}</small></button>
+      ${addable.map(([id, name, cost, info]) => `<button data-buy="${id}" data-cost="${cost}" ${s.cash < cost ? 'disabled' : ''}>${name}<br><small>Rs ${rs(cost)} · ${info}</small></button>`).join('')}</div></div>
+    <div class="stat set"><small>Manager's estimate for this month, before surprises</small><b class="${f.profit < 0 ? 'bad' : 'good'}">${f.profit < 0 ? 'Loss' : 'Profit'} about Rs ${rs(Math.abs(Math.round(f.profit / 10000) * 10000))}</b> <small>· tables ${Math.round(f.use * 100)}% busy${s.rooms ? ` · rooms ${Math.round(f.roomUse * 100)}%` : ''}</small></div>
+    <div class="row"><button class="go" id="open">Open for ${MONTHS[s.month % 12]}</button><button id="quick" class="${store.get('breakrun-quick') ? 'on' : ''}" aria-pressed="${!!store.get('breakrun-quick')}">Quick months</button><button id="quit">Menu</button></div>`;
+  p.scrollTop = top;
+  p.querySelector('#price').oninput = e => p.querySelector('#pv').textContent = e.target.value;
+  p.querySelector('#price').onchange = e => { s.price = +e.target.value; plan(); };
+  const rate = p.querySelector('#rate');
+  if (rate) { rate.oninput = () => p.querySelector('#rv').textContent = rate.value; rate.onchange = () => { s.rate = +rate.value; plan(); }; }
+  p.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { s[b.dataset.set] = JSON.parse(b.dataset.v); plan(); });
+  const buy = (cost, fn) => { s.cash -= cost; s.invested += cost; fn(); sync(s); tone(660); plan(); };
+  p.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const [type, k] = b.dataset.buy.split(':'); buy(+b.dataset.cost, () => { if (type === 'x') s[k] = true; else s[k] = k === 'power' && hybrid(s) ? 2 : s[k] + 1; if (hybrid(s) && s.power === 1) s.power = 0; if (k === 'counter') s.canteen = s.counter; }); });
+  p.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const k = b.dataset.add; buy(k === 'n' ? TABLES[s.table].cost + 60000 : ROOM_COST + TABLES[s.table].cost, () => s[k]++); });
+  p.querySelector('#recloth').onclick = () => { const c = rooms_(s) * 30000; s.cash -= c; s.earned -= c; s.cloth = 100; tone(660); plan(); };
+  p.querySelector('#quick').onclick = () => { store.set('breakrun-quick', !store.get('breakrun-quick')); plan(); };
+  p.querySelector('#quit').onclick = title;
+  p.querySelector('#open').onclick = () => { s.queue = pickEvents(s); s.phase = 'events'; s.note = ''; p.scrollTop = 0; save(); nextEvent(); };
+  save();
+}
+
+function nextEvent() {
+  hud();
+  $('panel').innerHTML = '<p>Something is happening at the club…</p>';
+  if (!S.queue.length) return runMonth();
+  const e = EVENTS.find(e => e.id === S.queue[0]);
+  const d = modal(`<h2>${e.title}</h2><p>${e.text}</p><div class="opts">${e.options.map((o, i) => `<button data-i="${i}">${o[0]}${o[2].cash ? ` <small>(${o[2].cash > 0 ? '+' : '−'}Rs ${rs(Math.abs(o[2].cash))})</small>` : ''}${o[3] ? ' <small>· a gamble</small>' : ''}</button>`).join('')}</div>`);
+  tone(440);
+  d.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
+    const [, good, fx, odds, badText, badFx] = e.options[+b.dataset.i];
+    const ok = odds === undefined || Math.random() < odds;
+    S.queue.shift(); S.seen.push(e.id); applyEffects(S, ok ? fx : badFx); save(); hud();
+    const done = text => { const r = modal(`<h2>${e.title}</h2><p>${text}</p><div class="row"><button class="go">Carry on</button></div>`); r.querySelector('button').onclick = () => { closeModal(); nextEvent(); }; };
+    if (ok && fx.shot) potShot(potted => { applyEffects(S, potted ? {rep: 14, mod: 1.2, months: 3, win: 'shot'} : {rep: 3, mod: 1.06}); save(); hud(); done(potted ? 'Potted! The room erupts. Your club is the talk of the area.' : 'You missed, laughed it off, and the tournament was still fun.'); });
+    else { tone(ok ? 700 : 160); done(ok ? good : badText); }
+  });
+}
+
+function runMonth() {
+  $('panel').innerHTML = `<p>${MONTHS[S.month % 12]} is under way. Watch the floor.</p><div class="row"><button id="skip">Skip</button></div>`;
+  const finish = () => { if (!busy) return; busy = 0; closeMonth(S); S.phase = 'report'; save(); report(); };
+  busy = performance.now(); popups = [];
+  $('skip').onclick = finish;
+  setTimeout(finish, store.get('breakrun-quick') ? 500 : 4500);
+}
+
+function chart() {
+  const h = S.history, w = 300, max = Math.max(50000, ...h.map(Math.abs)), bw = w / LIMIT;
+  return `<svg viewBox="0 0 ${w} 90" width="100%" style="max-height:130px" role="img" aria-label="Monthly profit">${h.map((v, i) => { const y = Math.abs(v) / max * 42; return `<rect x="${i * bw + 1}" y="${v >= 0 ? 45 - y : 45}" width="${bw - 2}" height="${y}" rx="2" fill="${v >= 0 ? '#5fd08a' : '#ff7a6b'}"/>`; }).join('')}<line x1="0" x2="${w}" y1="45" y2="45" stroke="#9db3a8"/></svg>`;
+}
+
+function advice(s, r) {
+  if (s.cloth < 50) return 'The cloth is worn. Players notice.';
+  if (s.rooms && r.roomUse < .25) return 'Private rooms sit empty. Try a lower hourly rate.';
+  if (s.staff < r.need) return 'You are short-staffed. Service and reputation suffer.';
+  if (s.staff > r.need) return 'You pay for more staff than you need.';
+  if (r.use > .9) return 'Tables are packed. Raise the price, or add a table if there is space.';
+  if (r.use < .4) return 'Too many empty tables. Look at price, reputation and marketing.';
+  if (r.electricity > r.rent) return 'Power costs more than rent. Consider solar.';
+  return 'Steady. Small improvements add up.';
+}
+
+function report() {
+  hud();
+  const s = S, r = s.last, row = (a, v, cls = '') => v ? `<tr><td>${a}</td><td class="${cls}">Rs ${rs(v)}</td></tr>` : '';
+  const end = outcome(s);
+  $('panel').innerHTML = `<h3 class="${r.profit >= 0 ? 'good' : 'bad'}">${r.profit >= 0 ? 'Profit' : 'Loss'}: Rs ${rs(Math.abs(r.profit))}</h3>
+    <table>${row(`Frames (${Math.round(r.frames)} a day)`, r.table, 'good')}${row(`Private rooms (${Math.round(r.roomHours)} hours a day)`, r.rooms, 'good')}${row('Canteen', r.canteen, 'good')}${row('Rent', -r.rent)}${row('Wages', -r.wages)}${row(`Electricity: ${Math.round(r.pw.grid).toLocaleString()} units from the grid${r.pw.made ? `, ${Math.round(r.pw.solar).toLocaleString()} from solar, ${Math.round(r.pw.sold).toLocaleString()} sold back` : ''}`, -r.electricity)}${row('Upkeep, canteen and marketing', -r.other)}${row('Unpaid udhaar', -r.bad, 'bad')}${row('Loan instalment', -r.loan)}${row("Partner's share", -r.partner)}</table>
+    ${chart()}<p><small>Manager:</small> ${advice(s, r)}</p><div class="row"><button class="go" id="cont2">${end ? 'See how it ends' : 'Next month'}</button></div>`;
+  tone(r.profit >= 0 ? 880 : 200);
+  $('cont2').onclick = () => {
+    if (end) return finale(end);
+    if (s.cash < 0) {
+      const amt = Math.max(500000, Math.round(AREAS[s.area].rent * 2 / 1e5) * 1e5); s.loanUsed = true; s.loan = 14; s.loanPay = Math.round(amt * 1.25 / 14); s.cash += amt;
+      s.note = `<b class="bad">Cash ran out.</b> You took your one emergency loan: Rs ${rs(amt)}, repaid at Rs ${rs(s.loanPay)} a month.`;
+      if (s.cash < 0) return finale('bankrupt');
+    }
+    s.phase = 'plan'; $('panel').scrollTop = 0; plan();
+  };
+}
+
+function finale(end) {
+  const s = S;
+  if (!s.bet && end !== 'bankrupt') badge(s, 'clean');
+  const score = Math.max(0, Math.round((s.earned / s.invested * 700 + s.rep * 3 + (end === 'won' ? (LIMIT - s.month) * 40 + 200 : 0) + s.badges.length * 30) * clamp(Math.pow(8000000 / Math.max(1, s.invested), .12), .85, 1.2)));
+  const rank = score > 1300 ? 'Cue Legend' : score > 1000 ? 'Club King' : score > 700 ? 'Solid Owner' : score > 400 ? 'Learner' : 'Rough Break';
+  const rec = store.get('breakrun-record') || {best: 0, runs: 0, badges: []};
+  rec.best = Math.max(rec.best, score); rec.runs++; rec.badges = [...new Set([...rec.badges, ...s.badges])];
+  store.set('breakrun-record', rec); store.set('breakrun', null);
+  show('end');
+  $('end').innerHTML = `<div id="trophy" style="height:28vh;min-height:170px;position:relative"></div>
+    <h1>${end === 'won' ? 'Investment recovered!' : end === 'bankrupt' ? 'The shutters come down' : 'Two years are up'}</h1>
+    <p>${end === 'won' ? `You earned back Rs ${rs(s.invested)} in ${s.month} months.` : `You recovered ${Math.round(clamp(s.earned / s.invested * 100, 0, 100))}% of Rs ${rs(s.invested)} in ${s.month} months.`}</p>
+    <h2>${rank} · ${score} points</h2><p><small>Best ${rec.best} · ${rec.runs} clubs run · ${rec.badges.length}/${Object.keys(BADGES).length} badges ever</small></p>
+    ${chart()}<p>${s.badges.map(b => '🏅 ' + BADGES[b]).join('<br>') || 'No badges this time.'}</p>
+    <div class="row"><button class="go" id="again">Try a new strategy</button></div>`;
+  $('again').onclick = () => $('new').onclick();
+  if (end === 'won') window.scene3d?.($('trophy'), 'trophy');
+  S = null;
+}
+
+function title() {
+  show('title'); closeModal();
+  const saved = migrate(store.get('breakrun')), rec = store.get('breakrun-record');
+  $('cont').hidden = !saved;
+  $('cont').onclick = () => { S = saved; play(); };
+  $('record').textContent = rec ? `Best score ${rec.best} · ${rec.badges.length}/${Object.keys(BADGES).length} badges` : '';
+}
+$('new').onclick = () => { draft = {origin: 'saver', area: 'airport', budget: 9000000}; audio(); setup(0); };
+
+// ---------- sound ----------
+let ac;
+function audio() { try { ac ??= new AudioContext(); } catch {} }
+function tone(f) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.001, t + .25);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(t + .25);
+}
+
+// ---------- exhibition shot ----------
+function potShot(done) {
+  const d = modal(`<h2>Exhibition shot</h2><p>Drag back from anywhere and release. Pot the black in the top right pocket. One try.</p><canvas id="shot" width="800" height="460" aria-label="Trick shot table"></canvas><div class="row" style="margin-top:8px"><button id="giveup">Skip the shot</button></div>`);
+  const c = d.querySelector('#shot'), g = c.getContext('2d');
+  const balls = [{x: 200, y: 330, vx: 0, vy: 0, color: '#fff'}, {x: 520 + Math.random() * 80, y: 170 + Math.random() * 50, vx: 0, vy: 0, color: '#111'}];
+  const pockets = [[46, 46], [400, 40], [754, 46], [46, 414], [400, 420], [754, 414]];
+  let drag = null, start = null, shot = false, over = false;
+  const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * 800 / r.width, (e.clientY - r.top) * 460 / r.height]; };
+  c.onpointerdown = e => { if (!shot) { c.setPointerCapture(e.pointerId); start = pos(e); drag = start; } };
+  c.onpointermove = e => { if (start && !shot) drag = pos(e); };
+  c.onpointerup = () => {
+    if (!start || shot) return;
+    let dx = start[0] - drag[0], dy = start[1] - drag[1]; const len = Math.hypot(dx, dy);
+    start = null;
+    if (len < 20) return;
+    const power = Math.min(len, 220) * 6;
+    balls[0].vx = dx / len * power; balls[0].vy = dy / len * power; shot = true; tone(300);
+  };
+  const finish = ok => { if (over) return; over = true; setTimeout(() => done(ok), 500); };
+  d.querySelector('#giveup').onclick = () => finish(false);
+  let last = performance.now();
+  (function loop(now) {
+    if (!c.isConnected) return;
+    const dt = Math.min(.03, (now - last) / 1000); last = now;
+    for (let step = 0; step < 4; step++) {
+      for (const b of balls) {
+        if (b.out) continue;
+        b.x += b.vx * dt / 4; b.y += b.vy * dt / 4;
+        const f = Math.pow(.33, dt / 4); b.vx *= f; b.vy *= f;
+        if (pockets.some(p => Math.hypot(b.x - p[0], b.y - p[1]) < 30)) { b.out = true; b.vx = b.vy = 0; tone(b.color === '#111' ? 900 : 150); if (b.color === '#111' && Math.hypot(b.x - 754, b.y - 46) < 40) finish(true); else finish(false); continue; }
+        if (b.x < 52 || b.x > 748) { b.vx *= -.85; b.x = clamp(b.x, 52, 748); }
+        if (b.y < 52 || b.y > 408) { b.vy *= -.85; b.y = clamp(b.y, 52, 408); }
+      }
+      const [a, b] = balls, dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
+      if (!a.out && !b.out && dist < 28 && dist > 0) {
+        const nx = dx / dist, ny = dy / dist, v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+        if (v > 0) { a.vx -= v * nx; a.vy -= v * ny; b.vx += v * nx; b.vy += v * ny; tone(520); }
+        const push = (28 - dist) / 2; a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+      }
+    }
+    if (shot && balls.every(b => Math.hypot(b.vx, b.vy) < 14)) finish(false);
+    g.fillStyle = '#5a3218'; g.beginPath(); g.roundRect(0, 0, 800, 460, 30); g.fill();
+    const felt = g.createRadialGradient(400, 230, 40, 400, 230, 420); felt.addColorStop(0, '#1f9a5c'); felt.addColorStop(1, '#0d6339');
+    g.fillStyle = felt; g.fillRect(36, 36, 728, 388);
+    pockets.forEach((p, i) => { g.fillStyle = '#000'; g.beginPath(); g.arc(p[0], p[1], 24, 0, 7); g.fill(); if (i === 2) { g.strokeStyle = '#f2b84b'; g.lineWidth = 5; g.stroke(); } });
+    for (const b of balls) if (!b.out) sphere(g, b.x, b.y, 14, b.color);
+    if (start && !shot) {
+      const dx = start[0] - drag[0], dy = start[1] - drag[1], len = Math.hypot(dx, dy) || 1, pull = Math.min(len, 220), ux = dx / len, uy = dy / len, a = balls[0];
+      g.setLineDash([6, 10]); g.strokeStyle = '#ffffffaa'; g.lineWidth = 3; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(a.x + ux * 260, a.y + uy * 260); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = '#e0b878'; g.lineWidth = 9; g.beginPath(); g.moveTo(a.x - ux * (22 + pull * .3), a.y - uy * (22 + pull * .3)); g.lineTo(a.x - ux * (260 + pull * .3), a.y - uy * (260 + pull * .3)); g.stroke();
+    }
+    requestAnimationFrame(loop);
+  })(last);
+}
+
+function sphere(g, x, y, r, color) {
+  g.fillStyle = '#0005'; g.beginPath(); g.ellipse(x + r * .35, y + r * .6, r, r * .55, 0, 0, 7); g.fill();
+  g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  const shine = g.createRadialGradient(x - r * .4, y - r * .45, 0, x, y, r);
+  shine.addColorStop(0, '#ffffffcc'); shine.addColorStop(.35, '#ffffff22'); shine.addColorStop(1, '#00000055');
+  g.fillStyle = shine; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+
+// ---------- club floor (isometric) ----------
+const floor = $('floor'), fx = floor.getContext('2d');
+let FW = 0, FH = 0;
+function sizeFloor() {
+  const r = floor.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2);
+  FW = r.width; FH = r.height; floor.width = FW * d; floor.height = FH * d; fx.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', () => { if (!floor.hidden) sizeFloor(); });
+// Room coordinates: x and y along the floor, z up.
+let U = 20, OX = 0, OY = 0;
+const iso = (x, y, z = 0) => [OX + (x - y) * U, OY + (x + y) * U * .5 - z * U];
+function poly(points, color) { fx.fillStyle = color; fx.beginPath(); points.forEach(p => fx.lineTo(...iso(...p))); fx.closePath(); fx.fill(); }
+function prism(x, y, w, d, z, h, top, left, right) {
+  poly([[x, y + d, z], [x + w, y + d, z], [x + w, y + d, z + h], [x, y + d, z + h]], left);
+  poly([[x + w, y, z], [x + w, y + d, z], [x + w, y + d, z + h], [x + w, y, z + h]], right);
+  poly([[x, y, z + h], [x + w, y, z + h], [x + w, y + d, z + h], [x, y + d, z + h]], top);
+}
+
+function person(x, y, shirt, t, cue) {
+  const [px, py] = iso(x, y), h = U * 1.5, bob = Math.sin(t * 2 + x * 3) * U * .03;
+  fx.fillStyle = '#0005'; fx.beginPath(); fx.ellipse(px, py, U * .32, U * .15, 0, 0, 7); fx.fill();
+  fx.strokeStyle = '#202b3a'; fx.lineWidth = U * .16; fx.lineCap = 'round';
+  fx.beginPath(); fx.moveTo(px - U * .12, py); fx.lineTo(px - U * .08, py - h * .4); fx.moveTo(px + U * .12, py); fx.lineTo(px + U * .08, py - h * .4); fx.stroke();
+  fx.fillStyle = shirt; fx.beginPath(); fx.roundRect(px - U * .24, py - h * .86 + bob, U * .48, h * .5, U * .18); fx.fill();
+  sphere(fx, px, py - h + bob, U * .2, '#d9a47a');
+  fx.fillStyle = '#20140c'; fx.beginPath(); fx.arc(px, py - h - U * .05 + bob, U * .2, Math.PI, 0); fx.fill();
+  if (cue) { fx.strokeStyle = '#e0b878'; fx.lineWidth = U * .06; fx.beginPath(); fx.moveTo(px + U * .2, py - h * .55); fx.lineTo(px + U * cue, py - h * .75); fx.stroke(); }
+}
+
+function table(x, y, busyNow, t, i, s) {
+  const w = 3.2, d = 1.8;
+  poly([[x + .2, y + .2], [x + w + .5, y + .2], [x + w + .5, y + d + .5], [x + .2, y + d + .5]], '#0004');
+  for (const [lx, ly] of [[.1, .1], [w - .35, .1], [.1, d - .35], [w - .35, d - .35]]) prism(x + lx, y + ly, .25, .25, 0, .55, '#3b2112', '#2b170c', '#1f1008');
+  prism(x, y, w, d, .55, .3, s.table === 'pro' ? '#6d2f1a' : '#7a4a25', '#4f2d16', '#3d210f');
+  const felt = s.table === 'pro' ? '#12825f' : '#1c8a4c';
+  poly([[x + .18, y + .18, .86], [x + w - .18, y + .18, .86], [x + w - .18, y + d - .18, .86], [x + .18, y + d - .18, .86]], felt);
+  if (s.cloth < 50) poly([[x + 1, y + .6, .862], [x + 1.6, y + .7, .862], [x + 1.3, y + 1, .862]], '#c9c2a355');
+  for (const [hx, hy] of [[.16, .16], [w / 2, .12], [w - .16, .16], [.16, d - .16], [w / 2, d - .12], [w - .16, d - .16]]) { const [a, b] = iso(x + hx, y + hy, .87); fx.fillStyle = '#050505'; fx.beginPath(); fx.ellipse(a, b, U * .12, U * .07, 0, 0, 7); fx.fill(); }
+  const colors = ['#d7262b', '#d7262b', '#d7262b', '#d7262b', '#f4d21f', '#111', '#e86a9a', '#2a5fd0', '#fff'];
+  if (busyNow) colors.forEach((c, k) => {
+    const drift = busy ? Math.sin(t * 1.7 + i + k) * .12 : 0;
+    const [a, b] = iso(x + .5 + ((k * 37 + i * 11) % 23) / 23 * 2.2 + drift, y + .35 + ((k * 53 + i * 7) % 19) / 19 * 1.1, .93);
+    sphere(fx, a, b, U * .085, c);
+  });
+}
+
+function drawFloor(now) {
+  const s = S, t = now / 1000;
+  const total = rooms_(s), cols = Math.max(2, Math.ceil(Math.sqrt(total * 1.6))), rows = Math.ceil(total / cols);
+  const RW = cols * 5 + 1, RD = rows * 4 + 2.2;
+  U = Math.min(FW / (RW + RD + .5), FH / ((RW + RD) * .5 + 3.4));
+  OX = FW / 2 + (RD - RW) * U / 2; OY = FH / 2 - (RW + RD) * U * .25 + U * 1.3;
+  // While a month runs, the light passes from day to night.
+  const phase = busy ? (now - busy) / 4500 : .35;
+  const sky = fx.createLinearGradient(0, 0, 0, FH); sky.addColorStop(0, '#0a1110'); sky.addColorStop(1, '#152320');
+  fx.fillStyle = sky; fx.fillRect(0, 0, FW, FH);
+  const [wall, wall2] = [['#4a4f4c', '#3d423f'], ['#24463c', '#1d3a32'], ['#3d2740', '#33203a']][s.interior];
+  poly([[0, 0], [RW, 0], [RW, 0, 3], [0, 0, 3]], wall); poly([[0, 0], [0, RD], [0, RD, 3], [0, 0, 3]], wall2);
+  for (let i = 0; i < RW; i++) for (let j = 0; j < RD; j += 1) poly([[i, j], [i + 1, j], [i + 1, Math.min(j + 1, RD)], [i, Math.min(j + 1, RD)]], (i + j) % 2 ? '#6b4a32' : '#63432d');
+  // Windows, posters, sign.
+  const glass = `hsl(${210 + phase * 30} 60% ${Math.max(14, 62 - phase * 50)}%)`;
+  for (let x = 1.2; x < RW - 2; x += 4.5) { poly([[x, 0, 1.2], [x + 1.8, 0, 1.2], [x + 1.8, 0, 2.5], [x, 0, 2.5]], '#c9a66b'); poly([[x + .12, 0, 1.3], [x + 1.68, 0, 1.3], [x + 1.68, 0, 2.4], [x + .12, 0, 2.4]], glass); }
+  for (let y = 1.5; y < RD - 2; y += 3.5) poly([[0, y, 1.4], [0, y + 1.2, 1.4], [0, y + 1.2, 2.5], [0, y, 2.5]], y % 7 < 3 ? '#f2b84b' : '#d65a4a');
+  if (s.up.ac) for (let x = 3.4; x < RW; x += 7) { prism(x, 0, 1.4, .35, 2.45, .4, '#fff', '#dfe8ea', '#b9c4c8'); }
+  if (s.up.cctv) sphere(fx, ...iso(.3, .3, 2.8), U * .18, '#333');
+  // Counter.
+  if (s.canteen) {
+    prism(RW - 3.6, .3, 3, .9, 0, 1.1, '#d9b36c', '#8a5a2b', '#6d451f');
+    for (let k = 0; k < s.canteen * 2; k++) sphere(fx, ...iso(RW - 3.2 + k * .65, .75, 1.25), U * .14, k % 2 ? '#e8e0cf' : '#c8553d');
+  }
+  const used = busy ? clamp(forecast(s).use * (1.05 + Math.sin(t * 1.5) * .12), 0, 1) : clamp(forecast(s).use, 0, 1);
+  const f = forecast(s), active = Math.round(used * s.n), activeRooms = s.rooms ? Math.ceil(clamp(f.roomUse, 0, 1) * s.rooms) : 0;
+  const lit = i => i < s.n ? i < active : i - s.n < activeRooms;
+  // Private rooms: their own carpet, with glass walls in front.
+  for (let i = s.n; i < total; i++) poly([[.7 + (i % cols) * 5, 1.2 + Math.floor(i / cols) * 4], [5.4 + (i % cols) * 5, 1.2 + Math.floor(i / cols) * 4], [5.4 + (i % cols) * 5, 4.9 + Math.floor(i / cols) * 4], [.7 + (i % cols) * 5, 4.9 + Math.floor(i / cols) * 4]], '#5b2435');
+  const shirts = ['#e8553d', '#3b7dd8', '#f2b84b', '#8a5bd1', '#2fa58a', '#d9d4c5'];
+  const items = [];
+  for (let i = 0; i < total; i++) {
+    const x = 1.3 + (i % cols) * 5, y = 2.2 + Math.floor(i / cols) * 4, on = lit(i);
+    if (i >= s.n) items.push({depth: x + y + 7, draw: () => { const x0 = x - .6, x1 = x + 4.1, y0 = y - 1, y1 = y + 2.7; poly([[x0, y1], [x1, y1], [x1, y1, 1.3], [x0, y1, 1.3]], '#9fd8ff26'); poly([[x1, y0], [x1, y1], [x1, y1, 1.3], [x1, y0, 1.3]], '#9fd8ff1a'); fx.strokeStyle = '#d9b36c'; fx.lineWidth = 1.5; fx.beginPath(); [[x0, y1, 1.3], [x1, y1, 1.3], [x1, y0, 1.3]].forEach(p => fx.lineTo(...iso(...p))); fx.stroke(); }});
+    else if (s.seat) items.push({depth: x + y + .2, draw: () => prism(x + 1, y - .95, 1.4, .4, 0, .4, '#b4485a', '#86303f', '#6c2633')});
+    items.push({depth: x + y + 2.5, draw: () => table(x, y, on, t, i, s)});
+    if (on) {
+      const step = Math.sin(t * .7 + i) * .5;
+      items.push({depth: x + y - .3, draw: () => person(x + 1 + step, y - .45, shirts[i % 6], t, i % 2 ? .9 : 0)});
+      items.push({depth: x + y + 5.4, draw: () => person(x + 3.6, y + 1.4 - step, shirts[(i + 3) % 6], t, i % 2 ? 0 : -.9)});
+    }
+  }
+  for (let k = 0; k < Math.min(s.staff, 5); k++) items.push({depth: RW - 3 + k * .8, draw: () => person(RW - 3.2 + k * .65, 1.55, '#f4f1e6', t)});
+  if (s.up.lounge) items.push({depth: RD + 1, draw: () => { prism(.4, RD - 1.4, 2.6, .9, 0, .55, '#b4485a', '#86303f', '#6c2633'); prism(.4, RD - .6, 2.6, .25, .55, .6, '#c4586a', '#86303f', '#6c2633'); }});
+  items.sort((a, b) => a.depth - b.depth).forEach(i => i.draw());
+  // Hanging lamps with light pools.
+  for (let i = 0; i < total; i++) {
+    const x = 2.9 + (i % cols) * 5, y = 3.1 + Math.floor(i / cols) * 4, on = lit(i);
+    const [a, b] = iso(x, y, 2.6), [, floorY] = iso(x, y, .9);
+    fx.strokeStyle = '#0009'; fx.lineWidth = 1; fx.beginPath(); fx.moveTo(a, b - U); fx.lineTo(a, b); fx.stroke();
+    if (on) { const glow = fx.createRadialGradient(a, floorY, 0, a, floorY, U * 2.6); glow.addColorStop(0, '#ffe7a33a'); glow.addColorStop(1, '#ffe7a300'); fx.fillStyle = glow; fx.beginPath(); fx.arc(a, floorY, U * 2.6, 0, 7); fx.fill(); }
+    fx.fillStyle = '#14532d'; fx.beginPath(); fx.moveTo(a - U * .7, b + U * .2); fx.lineTo(a - U * .3, b - U * .2); fx.lineTo(a + U * .3, b - U * .2); fx.lineTo(a + U * .7, b + U * .2); fx.fill();
+    fx.fillStyle = on ? '#ffe9a8' : '#777'; fx.fillRect(a - U * .6, b + U * .2, U * 1.2, U * .08);
+  }
+  if (s.tv) poly([[0, RD - 4, 1.5], [0, RD - 2, 1.5], [0, RD - 2, 2.6], [0, RD - 4, 2.6]], '#111');
+  if (s.up.solar) { fx.fillStyle = '#f2b84b'; fx.font = '600 12px system-ui'; fx.textAlign = 'left'; fx.fillText('☀ solar on the roof', 8, 16); }
+  fx.fillStyle = '#f3efe2'; fx.font = '700 13px system-ui'; fx.textAlign = 'right'; fx.fillText(`${active}/${s.n} tables busy${s.rooms ? ` · ${activeRooms}/${s.rooms} rooms` : ''}`, FW - 8, 16);
+  if (busy) {
+    if (Math.random() < .12 && active) { const i = Math.random() * active | 0; popups.push({x: 2.9 + (i % cols) * 5, y: 3.1 + Math.floor(i / cols) * 4, life: 1}); }
+    fx.textAlign = 'center'; fx.font = '800 14px system-ui';
+    for (const p of popups) { p.life -= .016; const [a, b] = iso(p.x, p.y, 2 + (1 - p.life) * 1.5); fx.fillStyle = `rgba(95,208,138,${Math.max(0, p.life)})`; fx.fillText('+Rs ' + s.price, a, b); }
+    popups = popups.filter(p => p.life > 0);
+  }
+}
+(function loop(now) { if (S && !floor.hidden && FW) drawFloor(now || 0); requestAnimationFrame(loop); })(0);
+
+// ---------- boot, and keeping a game through page updates ----------
+window.claude?.hot?.snapshot(() => ({S}));
+function boot(data) { if (data?.S) { S = migrate(data.S); play(); } else title(); }
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+</script>
+
+<script type="module">
+// 3D balls and trophy. The game works without them if the library cannot load.
+try {
+  const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js');
+  const make = (host, kind) => {
+    const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    host.append(renderer.domElement);
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .1, 100), group = new THREE.Group();
+    scene.add(group, new THREE.HemisphereLight(0xfff4dd, 0x10231d, 1.6));
+    const key = new THREE.DirectionalLight(0xffffff, 2.4); key.position.set(3, 6, 4); scene.add(key);
+    const mat = (color, metal = 0) => new THREE.MeshStandardMaterial({color, roughness: metal ? .25 : .12, metalness: metal});
+    const ball = (color, x, y, z, r = .5) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), mat(color)); m.position.set(x, y, z); group.add(m); };
+    if (kind === 'rack') {
+      for (let row = 0; row < 4; row++) for (let i = 0; i <= row; i++) ball(0xc01622, (i - row / 2) * 1.02, 0, row * .89 - 1.3);
+      ball(0x0b0b0b, 0, 0, -2.6); ball(0xf6f1e0, -2.4, 0, 1.6); ball(0xf0c419, 2.4, 0, .6); ball(0x1d55c4, 1.9, 0, -1.9); ball(0xd96b8f, -2, 0, -1.4);
+      camera.position.set(0, 5.2, 8);
+    } else {
+      const gold = mat(0xf2b84b, .9);
+      const cup = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.35, .05], [.75, .5], [1, 1.3], [1.05, 1.5]].map(p => new THREE.Vector2(...p)), 48), gold);
+      gold.side = THREE.DoubleSide;
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(.12, .3, .8, 32), gold); stem.position.y = -.4;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(.7, .8, .35, 40), mat(0x4a2c16)); base.position.y = -.95;
+      group.add(cup, stem, base); ball(0x0b0b0b, 0, 1.4, 0, .45);
+      camera.position.set(0, 1.6, 7);
+    }
+    camera.lookAt(0, kind === 'rack' ? -.2 : .3, 0);
+    renderer.setAnimationLoop(t => {
+      if (!host.isConnected) { renderer.setAnimationLoop(null); renderer.dispose(); return; }
+      const w = host.clientWidth, h = host.clientHeight;
+      if (!w || !h) return;
+      if (renderer.domElement.style.width !== w + 'px' || renderer.domElement.style.height !== h + 'px') { renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w / h < 1 ? 44 : 32; camera.updateProjectionMatrix(); }
+      group.rotation.y = t / 2400;
+      renderer.render(scene, camera);
+    });
+  };
+  window.scene3d = make;
+  make(document.getElementById('three'), 'rack');
+} catch (e) { console.warn('3D unavailable', e); document.getElementById('three').hidden = true; }
+</script>
+</body>
+</html>

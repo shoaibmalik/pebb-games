@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Brick Breaker</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,sans-serif}
+  body{display:grid;place-items:center;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block}
+  #menu{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#0b1826e8;text-align:center;padding:24px}
+  #menu[hidden]{display:none}
+  h1{margin:0;font-size:2.2rem}
+  p{margin:0;max-width:22rem;line-height:1.5}
+  button{font:600 1.1rem system-ui;padding:14px 32px;border:0;border-radius:10px;background:#ffc53d;color:#222;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Brick Breaker game"></canvas>
+<div id="menu"><h1>Brick Breaker</h1><p>Move with mouse, finger or arrow keys. Release or press Space to launch. Catch the falling boosts.</p><p id="msg" role="status"></p><button id="go">Play</button></div>
+<script>
+const W = 400, H = 640;
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), menu = document.getElementById('menu');
+let playing = false, score = 0, best = 0, audio, scale = 1;
+try { best = +localStorage.getItem(document.title) || 0; } catch {}
+function resize() {
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+  canvas.width = W * scale * devicePixelRatio; canvas.height = H * scale * devicePixelRatio;
+  ctx.setTransform(scale * devicePixelRatio, 0, 0, scale * devicePixelRatio, 0, 0);
+}
+addEventListener('resize', resize); resize();
+function beep(f, d = .12) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+}
+function box(x, y, w, h, color, r = 6) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+function dot(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function txt(s, x, y, size = 20, color = '#fff', align = 'center') {
+  ctx.font = `700 ${size}px system-ui`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+function over(message) {
+  playing = false; best = Math.max(best, score);
+  try { localStorage.setItem(document.title, best); } catch {}
+  document.getElementById('msg').textContent = `${message} Score ${score}. Best ${best}.`;
+  document.getElementById('go').textContent = 'Play again';
+  menu.hidden = false;
+}
+
+let px, balls, bricks, drops, lives, level, wide, held, keys = {};
+addEventListener('keyup', e => keys[e.key] = false);
+function build() {
+  bricks = [];
+  for (let r = 0; r < Math.min(3 + level, 8); r++) for (let c = 0; c < 8; c++)
+    if (level % 3 !== 0 || (r + c) % 2 === 0) bricks.push({x: 8 + c * 48, y: 60 + r * 22, hp: r < level - 2 ? 2 : 1, hue: r * 40});
+  serve();
+}
+function serve() { held = true; wide = 0; drops = []; balls = [{x: px, y: 566, vx: 0, vy: 0}]; }
+function reset() { px = W / 2; lives = 3; level = 1; keys = {}; build(); }
+function launch() { if (!held) return; held = false; const s = 320 + level * 15; balls[0].vx = s * .45; balls[0].vy = -s * .9; }
+const G = {
+  move(x) { px = x; }, down(x) { px = x; }, up() { launch(); },
+  key(k) { keys[k] = true; if (k === ' ' || k === 'ArrowUp') launch(); },
+  update(dt) {
+    if (keys.ArrowLeft) px -= 420 * dt; if (keys.ArrowRight) px += 420 * dt;
+    wide -= dt;
+    const pw = wide > 0 ? 120 : 76;
+    px = Math.max(pw / 2, Math.min(W - pw / 2, px));
+    if (held) { balls[0].x = px; return; }
+    for (const b of balls) {
+      b.x += b.vx * dt; b.y += b.vy * dt;
+      if (b.x < 7) { b.x = 7; b.vx = Math.abs(b.vx); } if (b.x > W - 7) { b.x = W - 7; b.vx = -Math.abs(b.vx); }
+      if (b.y < 47) { b.y = 47; b.vy = Math.abs(b.vy); }
+      if (b.vy > 0 && b.y > 569 && b.y < 590 && Math.abs(b.x - px) < pw / 2 + 7) {
+        const s = Math.hypot(b.vx, b.vy), a = Math.max(-1, Math.min(1, (b.x - px) / (pw / 2))) * 1.1;
+        b.vx = s * Math.sin(a); b.vy = -s * Math.cos(a); beep(350, .06);
+      }
+      const k = bricks.find(k => b.x + 7 > k.x && b.x - 7 < k.x + 44 && b.y + 7 > k.y && b.y - 7 < k.y + 18);
+      if (k) {
+        if (b.x > k.x && b.x < k.x + 44) b.vy *= -1; else b.vx *= -1;
+        if (--k.hp === 0) {
+          bricks.splice(bricks.indexOf(k), 1); score += 10;
+          if (Math.random() < .15) drops.push({x: k.x + 22, y: k.y, kind: ['wide', 'multi', 'life'][Math.random() * 2.3 | 0]});
+        }
+        beep(600, .06);
+      }
+    }
+    for (const d of drops) {
+      d.y += 140 * dt;
+      if (d.y > 565 && d.y < 595 && Math.abs(d.x - px) < pw / 2 + 10) {
+        d.done = true; beep(1000, .25);
+        if (d.kind === 'wide') wide = 12;
+        else if (d.kind === 'life') lives++;
+        else if (balls[0]) { const b = balls[0]; balls.push({...b, vx: -b.vx}, {...b, vx: b.vx * .4, vy: -Math.abs(b.vy)}); }
+      }
+    }
+    drops = drops.filter(d => !d.done && d.y < H);
+    balls = balls.filter(b => b.y < H + 10);
+    if (!bricks.length) { level++; beep(1200, .5); build(); }
+    else if (!balls.length) { beep(130, .4); if (--lives === 0) over(`Reached level ${level}.`); else serve(); }
+  }
+};
+function draw() {
+  box(0, 0, W, H, '#141a33', 0);
+  bricks.forEach(k => box(k.x, k.y, 44, 18, `hsl(${k.hue} 75% ${k.hp > 1 ? 40 : 60}%)`, 4));
+  drops.forEach(d => { dot(d.x, d.y, 11, '#ffc53d'); txt({wide: 'W', multi: 'M', life: '♥'}[d.kind], d.x, d.y, 13, '#222'); });
+  box(px - (wide > 0 ? 60 : 38), 576, wide > 0 ? 120 : 76, 12, '#fff');
+  balls.forEach(b => dot(b.x, b.y, 7, '#ff5a5f'));
+  txt(`Score ${score}`, 14, 24, 18, '#fff', 'left'); txt(`Level ${level}`, W / 2, 24, 18); txt('♥'.repeat(lives), W - 14, 24, 18, '#ff5a5f', 'right');
+  if (held && playing) txt('Release or press Space to launch', W / 2, 420, 17);
+}
+
+
+reset();
+document.getElementById('go').onclick = e => {
+  audio ??= new AudioContext(); e.target.blur(); score = 0; reset(); playing = true; menu.hidden = true;
+};
+let press = null;
+const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
+addEventListener('pointerdown', e => { if (!playing) return; const [x, y] = at(e); press = {x, y, swiped: false}; G.down?.(x, y); });
+addEventListener('pointermove', e => {
+  if (!playing) return;
+  const [x, y] = at(e); G.move?.(x, y, !!press);
+  if (press && !press.swiped && G.swipe && Math.hypot(x - press.x, y - press.y) > 24) {
+    press.swiped = true;
+    G.swipe(Math.abs(x - press.x) > Math.abs(y - press.y) ? (x > press.x ? 'right' : 'left') : (y > press.y ? 'down' : 'up'));
+  }
+});
+addEventListener('pointerup', e => { if (playing && press) { const [x, y] = at(e); G.up?.(x, y); if (!press.swiped) G.tap?.(x, y); } press = null; });
+addEventListener('pointercancel', () => press = null);
+addEventListener('keydown', e => {
+  if (!playing) return;
+  if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
+  if (e.key.startsWith('Arrow') && G.swipe) G.swipe(e.key.slice(5).toLowerCase());
+  G.key?.(e.key, e.repeat);
+});
+let last = performance.now();
+requestAnimationFrame(function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (playing) G.update?.(dt);
+  draw();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

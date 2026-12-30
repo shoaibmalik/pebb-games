@@ -4,6 +4,38 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "trailingSlash": true,
+  "redirects": [
+    {
+      "source": "/category/kids-move-and-learn/",
+      "destination": "/category/kids/",
+      "permanent": true
+    },
+    {
+      "source": "/category/action-and-skill/",
+      "destination": "/category/action/",
+      "permanent": true
+    },
+    {
+      "source": "/category/puzzle-and-strategy/",
+      "destination": "/category/puzzle/",
+      "permanent": true
+    },
+    {
+      "source": "/category/create-and-design/",
+      "destination": "/category/missions/",
+      "permanent": true
+    },
+    {
+      "source": "/category/simulators/",
+      "destination": "/category/driving/",
+      "permanent": true
+    },
+    {
+      "source": "/search/",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

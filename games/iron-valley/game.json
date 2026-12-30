@@ -1,0 +1,70 @@
+{
+  "title": "Iron Valley",
+  "slug": "iron-valley",
+  "description": "Hold the village against drone tanks. Angle your front armour at the enemy and hit their sides and rear. Three waves.",
+  "category": "action",
+  "no": 6,
+  "line": "Hold the village against drone tanks.",
+  "how": "Angle your front armour at the enemy and hit their sides and rear. Three waves.",
+  "keys": [
+    [
+      "WASD",
+      "Drive"
+    ],
+    [
+      "Mouse",
+      "Aim"
+    ],
+    [
+      "Click",
+      "Fire"
+    ],
+    [
+      "Right click",
+      "Gunner sight"
+    ],
+    [
+      "P",
+      "Pause"
+    ]
+  ],
+  "art": [
+    "tank",
+    "arch",
+    "leaf"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#3d7d3a",
+  "howToPlay": [
+    "Angle your front armour at the enemy and hit their sides and rear.",
+    "Three waves."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}

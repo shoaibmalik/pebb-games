@@ -2,7 +2,26 @@
   "title": "Fruit Basket",
   "slug": "fruit-basket",
   "description": "Step left and right to catch the fruit you hear.",
-  "category": "kids-move-and-learn",
+  "category": "kids",
+  "no": 45,
+  "line": "Step left and right to catch fruit.",
+  "how": "Listen for the fruit name and catch it. Stand the child about 2 m from the camera in good light. Sit nearby and keep play to 10–15 minutes.",
+  "keys": [
+    [
+      "Body movement",
+      "Play"
+    ],
+    [
+      "Touch, mouse, remote",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "basket",
+    "halftone",
+    "red"
+  ],
+  "phone": true,
   "tags": [
     "fruit",
     "listening",

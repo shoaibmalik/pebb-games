@@ -1,0 +1,47 @@
+{
+  "title": "Sky Stack",
+  "slug": "sky-stack-3d",
+  "description": "Drop each block dead centre. Perfect drops in a row grow the tower wide again.",
+  "category": "arcade",
+  "no": 25,
+  "line": "Drop each block dead centre.",
+  "how": "Perfect drops in a row grow the tower wide again.",
+  "keys": [
+    [
+      "Tap, click, Space",
+      "Drop"
+    ]
+  ],
+  "art": [
+    "blocks",
+    "halftone",
+    "pink"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#e56b8c",
+  "howToPlay": [
+    "Perfect drops in a row grow the tower wide again."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

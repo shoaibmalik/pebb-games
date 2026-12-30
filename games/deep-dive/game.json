@@ -1,0 +1,72 @@
+{
+  "title": "Deep Dive",
+  "slug": "deep-dive",
+  "description": "Find it, grab it, bring it back up. Drive the submersible to the seabed and return under your recovery ship.",
+  "category": "missions",
+  "no": 18,
+  "line": "Find it, grab it, bring it back up.",
+  "how": "Drive the submersible to the seabed and return under your recovery ship.",
+  "keys": [
+    [
+      "W S",
+      "Thrust"
+    ],
+    [
+      "A D",
+      "Turn"
+    ],
+    [
+      "Space",
+      "Rise"
+    ],
+    [
+      "Shift",
+      "Dive"
+    ],
+    [
+      "G",
+      "Grab"
+    ],
+    [
+      "L",
+      "Lights"
+    ]
+  ],
+  "art": [
+    "sub",
+    "arch",
+    "ultra"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#24459c",
+  "howToPlay": [
+    "Drive the submersible to the seabed and return under your recovery ship."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}

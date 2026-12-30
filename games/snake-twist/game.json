@@ -1,0 +1,47 @@
+{
+  "title": "Snake Twist",
+  "slug": "snake-twist",
+  "description": "Walls appear as you grow. Gold is a bonus. Purple lets you pass through walls.",
+  "category": "arcade",
+  "no": 29,
+  "line": "Walls appear as you grow.",
+  "how": "Gold is a bonus. Purple lets you pass through walls.",
+  "keys": [
+    [
+      "Swipe or arrows",
+      "Turn"
+    ]
+  ],
+  "art": [
+    "snake",
+    "halftone",
+    "must"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#eeb02b",
+  "howToPlay": [
+    "Gold is a bonus.",
+    "Purple lets you pass through walls."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

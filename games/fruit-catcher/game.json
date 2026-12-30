@@ -1,0 +1,58 @@
+{
+  "title": "Fruit Catcher",
+  "slug": "fruit-catcher",
+  "description": "Slide the basket, dodge the rocks. Allow the camera, rest your elbow and relax your hand. Move it left or right to slide the basket.",
+  "category": "camera",
+  "no": 36,
+  "line": "Slide the basket, dodge the rocks.",
+  "how": "Allow the camera, rest your elbow and relax your hand. Move it left or right to slide the basket.",
+  "keys": [
+    [
+      "Hand left, right",
+      "Move"
+    ],
+    [
+      "Mouse",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "melon",
+    "checks",
+    "must"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#eeb02b",
+  "howToPlay": [
+    "Allow the camera, rest your elbow and relax your hand.",
+    "Move it left or right to slide the basket."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "Hand, face and body tracking (runs on your device)",
+      "who": "Google MediaPipe",
+      "source": "https://ai.google.dev/edge/mediapipe",
+      "licence": "Apache 2.0"
+    }
+  ]
+}

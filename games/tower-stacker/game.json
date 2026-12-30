@@ -1,0 +1,47 @@
+{
+  "title": "Tower Stacker",
+  "slug": "tower-stacker",
+  "description": "One tap a floor. How high? Line each floor up exactly for a bonus.",
+  "category": "arcade",
+  "no": 26,
+  "line": "One tap a floor. How high?",
+  "how": "Line each floor up exactly for a bonus.",
+  "keys": [
+    [
+      "Tap, click, Space",
+      "Drop"
+    ]
+  ],
+  "art": [
+    "floors",
+    "stripes",
+    "ultra"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#24459c",
+  "howToPlay": [
+    "Line each floor up exactly for a bonus."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

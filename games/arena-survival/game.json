@@ -1,0 +1,67 @@
+{
+  "title": "Arena Survival",
+  "slug": "arena-survival",
+  "description": "Hold the floor while the waves get nastier. Shoot, dash and pick upgrades between waves. Red rings show where an attack will land.",
+  "category": "action",
+  "no": 2,
+  "line": "Hold the floor while the waves get nastier.",
+  "how": "Shoot, dash and pick upgrades between waves. Red rings show where an attack will land.",
+  "keys": [
+    [
+      "WASD",
+      "Move"
+    ],
+    [
+      "Mouse",
+      "Aim"
+    ],
+    [
+      "Hold click",
+      "Shoot"
+    ],
+    [
+      "Space",
+      "Dash"
+    ],
+    [
+      "1 2 3",
+      "Pick upgrade"
+    ],
+    [
+      "P",
+      "Pause"
+    ]
+  ],
+  "art": [
+    "blaster",
+    "halftone",
+    "ultra"
+  ],
+  "phone": false,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#24459c",
+  "howToPlay": [
+    "Shoot, dash and pick upgrades between waves.",
+    "Red rings show where an attack will land."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

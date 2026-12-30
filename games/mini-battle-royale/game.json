@@ -1,0 +1,71 @@
+{
+  "title": "Mini Battle Royale",
+  "slug": "mini-battle-royale",
+  "description": "Sixteen drop onto one island. One walks away. Drop from the flight, find a weapon, and stay inside the storm as it closes. Six missions.",
+  "category": "action",
+  "no": 1,
+  "line": "Sixteen drop onto one island. One walks away.",
+  "how": "Drop from the flight, find a weapon, and stay inside the storm as it closes. Six missions.",
+  "keys": [
+    [
+      "WASD",
+      "Move"
+    ],
+    [
+      "Shift",
+      "Sprint"
+    ],
+    [
+      "Space",
+      "Jump"
+    ],
+    [
+      "Click",
+      "Shoot"
+    ],
+    [
+      "Right click",
+      "Zoom"
+    ],
+    [
+      "R",
+      "Reload"
+    ],
+    [
+      "E",
+      "Pick up"
+    ]
+  ],
+  "art": [
+    "chute",
+    "rays",
+    "teal"
+  ],
+  "phone": false,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#14706b",
+  "howToPlay": [
+    "Drop from the flight, find a weapon, and stay inside the storm as it closes.",
+    "Six missions."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

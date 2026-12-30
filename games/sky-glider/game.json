@@ -1,0 +1,58 @@
+{
+  "title": "Sky Glider",
+  "slug": "sky-glider",
+  "description": "Steer a bird with one relaxed hand. Allow the camera, rest your elbow and relax your hand. Move it a little up or down to fly through the gaps.",
+  "category": "camera",
+  "no": 35,
+  "line": "Steer a bird with one relaxed hand.",
+  "how": "Allow the camera, rest your elbow and relax your hand. Move it a little up or down to fly through the gaps.",
+  "keys": [
+    [
+      "Hand up, down",
+      "Steer"
+    ],
+    [
+      "Mouse",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "glider",
+    "stripes",
+    "teal"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#14706b",
+  "howToPlay": [
+    "Allow the camera, rest your elbow and relax your hand.",
+    "Move it a little up or down to fly through the gaps."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "Hand, face and body tracking (runs on your device)",
+      "who": "Google MediaPipe",
+      "source": "https://ai.google.dev/edge/mediapipe",
+      "licence": "Apache 2.0"
+    }
+  ]
+}

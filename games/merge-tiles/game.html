@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Merge Tiles</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,sans-serif}
+  body{display:grid;place-items:center;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block}
+  #menu{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#0b1826e8;text-align:center;padding:24px}
+  #menu[hidden]{display:none}
+  h1{margin:0;font-size:2.2rem}
+  p{margin:0;max-width:22rem;line-height:1.5}
+  button{font:600 1.1rem system-ui;padding:14px 32px;border:0;border-radius:10px;background:#ffc53d;color:#222;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Merge Tiles game"></canvas>
+<div id="menu"><h1>Merge Tiles</h1><p>Swipe or use arrow keys. Equal tiles merge. Try to make 2048.</p><p id="msg" role="status"></p><button id="go">Play</button></div>
+<script>
+const W = 400, H = 640;
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), menu = document.getElementById('menu');
+let playing = false, score = 0, best = 0, audio, scale = 1;
+try { best = +localStorage.getItem(document.title) || 0; } catch {}
+function resize() {
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+  canvas.width = W * scale * devicePixelRatio; canvas.height = H * scale * devicePixelRatio;
+  ctx.setTransform(scale * devicePixelRatio, 0, 0, scale * devicePixelRatio, 0, 0);
+}
+addEventListener('resize', resize); resize();
+function beep(f, d = .12) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+}
+function box(x, y, w, h, color, r = 6) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+function dot(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function txt(s, x, y, size = 20, color = '#fff', align = 'center') {
+  ctx.font = `700 ${size}px system-ui`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+function over(message) {
+  playing = false; best = Math.max(best, score);
+  try { localStorage.setItem(document.title, best); } catch {}
+  document.getElementById('msg').textContent = `${message} Score ${score}. Best ${best}.`;
+  document.getElementById('go').textContent = 'Play again';
+  menu.hidden = false;
+}
+
+let grid, won;
+function add() {
+  const empty = grid.flatMap((v, i) => v ? [] : [i]);
+  if (empty.length) grid[empty[Math.random() * empty.length | 0]] = Math.random() < .9 ? 2 : 4;
+}
+function reset() { grid = Array(16).fill(0); won = false; add(); add(); }
+// Cell indexes of each row or column, starting at the edge being moved towards.
+function lines(d) {
+  return [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => d === 'left' ? i * 4 + j : d === 'right' ? i * 4 + 3 - j : d === 'up' ? j * 4 + i : (3 - j) * 4 + i));
+}
+function slide(values) {
+  const v = values.filter(Boolean), out = []; let gained = 0;
+  for (let i = 0; i < v.length; i++) {
+    if (v[i] === v[i + 1]) { out.push(v[i] * 2); gained += v[i] * 2; i++; } else out.push(v[i]);
+  }
+  while (out.length < 4) out.push(0);
+  return [out, gained];
+}
+const movable = () => grid.includes(0) || ['left', 'up'].some(d => lines(d).some(l => l.some((c, i) => i && grid[c] === grid[l[i - 1]])));
+const G = {
+  swipe(d) {
+    let changed = false;
+    for (const line of lines(d)) {
+      const [out, gained] = slide(line.map(i => grid[i]));
+      line.forEach((c, i) => { if (grid[c] !== out[i]) changed = true; grid[c] = out[i]; });
+      if (gained) { score += gained; beep(300 + Math.min(gained, 800)); }
+    }
+    if (!changed) return;
+    add();
+    if (!won && grid.includes(2048)) { won = true; beep(1200, .8); }
+    if (!movable()) over('No moves left.');
+  }
+};
+function draw() {
+  box(0, 0, W, H, '#1d2733', 0); box(12, 132, 376, 376, '#3b4a5c', 12);
+  grid.forEach((v, i) => {
+    const x = 20 + (i % 4) * 92, y = 140 + (i / 4 | 0) * 92;
+    box(x, y, 84, 84, v ? `hsl(${200 - Math.log2(v) * 28} 70% ${v > 4 ? 52 : 80}%)` : '#2b3746', 10);
+    if (v) txt(v, x + 42, y + 43, v > 999 ? 28 : 36, v > 4 ? '#fff' : '#234');
+  });
+  txt(`Score ${score}`, W / 2, 60, 30); txt(won ? 'You made 2048! Keep going' : 'Make the 2048 tile', W / 2, 100, 17, '#cbd');
+}
+
+
+reset();
+document.getElementById('go').onclick = e => {
+  audio ??= new AudioContext(); e.target.blur(); score = 0; reset(); playing = true; menu.hidden = true;
+};
+let press = null;
+const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
+addEventListener('pointerdown', e => { if (!playing) return; const [x, y] = at(e); press = {x, y, swiped: false}; G.down?.(x, y); });
+addEventListener('pointermove', e => {
+  if (!playing) return;
+  const [x, y] = at(e); G.move?.(x, y, !!press);
+  if (press && !press.swiped && G.swipe && Math.hypot(x - press.x, y - press.y) > 24) {
+    press.swiped = true;
+    G.swipe(Math.abs(x - press.x) > Math.abs(y - press.y) ? (x > press.x ? 'right' : 'left') : (y > press.y ? 'down' : 'up'));
+  }
+});
+addEventListener('pointerup', e => { if (playing && press) { const [x, y] = at(e); G.up?.(x, y); if (!press.swiped) G.tap?.(x, y); } press = null; });
+addEventListener('pointercancel', () => press = null);
+addEventListener('keydown', e => {
+  if (!playing) return;
+  if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
+  if (e.key.startsWith('Arrow') && G.swipe) G.swipe(e.key.slice(5).toLowerCase());
+  G.key?.(e.key, e.repeat);
+});
+let last = performance.now();
+requestAnimationFrame(function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (playing) G.update?.(dt);
+  draw();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

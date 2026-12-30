@@ -2,6 +2,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import categories from './data/categories.json';
+import { motifNames, backdropNames, colourNames } from './lib/art';
 
 const categorySlugs = categories.map((c) => c.slug) as [string, ...string[]];
 
@@ -14,7 +15,19 @@ export const gameSchema = z
     title: z.string().min(2).max(40),
     slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'use lowercase letters, numbers and dashes'),
     description: z.string().min(10).max(160, 'keep the one-line description under 160 characters'),
+    // the shelf it sits on (see src/data/categories.json)
     category: z.enum(categorySlugs, { message: `category must be one of: ${categorySlugs.join(', ')} (see src/data/categories.json)` }),
+    // its number on the shelves ("No. 07"); new games take the next free number
+    no: z.number().int().min(1),
+    // one short line on the box, and a few sentences for the back of the box
+    line: z.string().min(5).max(90),
+    how: z.string().min(10),
+    // the controls table: [key, what it does]
+    keys: z.array(z.tuple([z.string(), z.string()])).min(1),
+    // the drawn box label: [motif, backdrop, colour] from src/lib/art.ts
+    art: z.tuple([z.enum(motifNames as [string, ...string[]]), z.enum(backdropNames as [string, ...string[]]), z.enum(colourNames as [string, ...string[]])]),
+    // false: needs a keyboard and mouse (shown as "Desktop only")
+    phone: z.boolean().default(true),
     tags: z.array(z.string()).default([]),
     ages: z.object({ min: z.number().int().min(0), max: z.number().int().max(18) }),
     controls: z.array(z.enum(['camera', 'mouse', 'touch', 'keyboard'])).min(1),

@@ -1,39 +1,29 @@
 ---
 import Base from '../../layouts/Base.astro';
-import GameTile from '../../components/GameTile.astro';
+import Card from '../../components/Card.astro';
 import AdSlot from '../../components/AdSlot.astro';
-import { getLiveGames, activeCategories, type Game, type Category } from '../../lib/games';
+import { getLiveGames, activeShelves, forOlder, type Game, type Shelf } from '../../lib/games';
 
 export async function getStaticPaths() {
   const games = await getLiveGames();
-  return activeCategories(games).map((cat) => ({
-    params: { slug: cat.slug },
-    props: { cat, games: games.filter((g) => g.category === cat.slug) },
+  return activeShelves(games).map((shelf) => ({
+    params: { slug: shelf.slug },
+    props: { shelf, games: games.filter((g) => g.category === shelf.slug) },
   }));
 }
-interface Props { cat: Category; games: Game[] }
-const { cat, games } = Astro.props;
+interface Props { shelf: Shelf; games: Game[] }
+const { shelf, games } = Astro.props;
+const audience = games.every(forOlder) ? 'older' : games.some(forOlder) ? 'mixed' : 'kids';
 ---
-<Base title={cat.title} description={cat.description} current={cat.slug}>
-  <header class="head" style={`--c:${cat.colour}`}>
-    <h1>{cat.title}</h1>
-    <p>{cat.description}</p>
-  </header>
-  <ul class="grid" role="list">
-    {games.map((g, i) => <li><GameTile game={g} eager={i < 4} headingLevel="h2" /></li>)}
-  </ul>
-  <AdSlot unit="category" audience={games.every((g) => g.ages.min >= 12) ? 'older' : games.some((g) => g.ages.min >= 12) ? 'mixed' : 'kids'} />
+<Base title={shelf.title} description={`${shelf.line} ${games.length} free games to play in your browser on Teeli Games.`} current={shelf.slug}>
+  <main id="main" class="wrap shelf page-shelf">
+    <header><h1>{shelf.title}</h1><p>{shelf.line}</p></header>
+    <ul class="grid" role="list">{games.map((g) => <Card game={g} />)}</ul>
+    <AdSlot unit="category" audience={audience} />
+  </main>
 </Base>
 
 <style>
-  .head {
-    padding: var(--s-5); border-radius: var(--r-xl);
-    background: color-mix(in srgb, var(--c) 16%, var(--c-surface));
-    h1 { font-size: var(--fs-xl); }
-    p { margin-block-start: var(--s-2); color: var(--c-ink-2); max-inline-size: 55ch; font-size: var(--fs-lg); }
-  }
-  .grid {
-    list-style: none; margin: var(--s-6) 0 0; padding: 0;
-    display: grid; gap: var(--s-5) var(--s-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-  }
+  .page-shelf > header { padding-top: 6px; }
+  .page-shelf h1 { font-size: clamp(36px, 5vw, 56px); }
 </style>

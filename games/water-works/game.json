@@ -2,7 +2,34 @@
   "title": "Water Works",
   "slug": "water-works",
   "description": "Turn the pipes so water from the well reaches every field and house, with no leaks. A new daily puzzle every day.",
-  "category": "puzzle-and-strategy",
+  "category": "puzzle",
+  "no": 31,
+  "line": "Turn the pipes, water the village.",
+  "how": "Carry water from the tube well to every field and house with no open ends.",
+  "keys": [
+    [
+      "Tap",
+      "Turn"
+    ],
+    [
+      "Hold",
+      "Pin"
+    ],
+    [
+      "Z",
+      "Undo"
+    ],
+    [
+      "H",
+      "Hint"
+    ]
+  ],
+  "art": [
+    "pump",
+    "arch",
+    "teal"
+  ],
+  "phone": true,
   "tags": [
     "logic",
     "puzzle",

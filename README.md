@@ -1,11 +1,9 @@
-# Pebblish Games
+# Teeli Games (a Pebblish product)
 
-Free move-and-learn browser games for children aged 2–5, for **games.pebblish.me**.
-It is a static Astro site with no server, database, accounts, ads or tracking.
-
-> **Status: phase 3.** The portal and the shared game engine are built. **Bubble Pop** (Phaser, 2D)
-> and **Airplane Ride** (Three.js, 3D trial) are rebuilt. The other four still run their original
-> prototypes until they are rebuilt in phase 4. See `docs/phase-1-review.md` for the plan.
+Small free browser games for **games.pebblish.me**: action, driving and flying, missions, arcade,
+puzzles, games you play with your hand in front of a webcam, and move-and-learn camera games for
+ages 2–5. A static Astro site with no server, database or accounts. Every game, font and tracking
+model is served from the site itself.
 
 ## Run it locally
 
@@ -45,8 +43,7 @@ src/
   styles/tokens.css    design tokens: colour (light + dark), type, space, radius, motion
   components/          Player, GameTile, GameRow, GestureArt, Icon, Logo
   pages/               home, games/[slug], category/[slug], search
-scripts/               audio extraction, art and thumbnails, MediaPipe copy, new-game
-source-games/          the original prototypes (reference only; every game is rebuilt, nothing is served from here)
+scripts/               MediaPipe copy, standalone-game copy, art and thumbnails, new-game
 docs/                  build brief, phase 1 review and game specs
 ```
 
@@ -89,13 +86,24 @@ The logo is in `src/components/Logo.astro` and `public/favicon.svg`. The gesture
 
 ## Add a game
 
-1. Run `npm run new-game <slug>`. It creates `games/<slug>/` from the template, as `"hidden"`.
-2. Add the narrator clips to `audio/` (including `done.mp3`), a thumbnail, and the game code.
-3. Set `"status": "live"` in `game.json` to show it on the site.
-4. Run `npm run build`. If `game.json` is wrong, the build stops and says which field to fix.
+Most new games arrive as one self-contained HTML file:
 
-The home rows, category page, search and game page are generated from these files. The Vite game
-build picks up every `games/<slug>/index.html` automatically.
+1. Save it as `games/<slug>/game.html` (lowercase letters, numbers and dashes).
+2. Add `games/<slug>/game.json`. Copy one from a similar game and change: `title`, `slug`,
+   `description` (under 160 characters), `category` (the shelf: action, driving, missions, arcade,
+   puzzle, camera or kids), `no` (the next free number), `line` (one short line for the box), `how`
+   (a few sentences), `keys` (the controls table), `art` (the drawn box label:
+   `[motif, backdrop, colour]` from `src/lib/art.ts`), `phone` (false if it needs a keyboard and
+   mouse), `ages`, `controls`, `howToPlay` and `credits`.
+3. Run `npm run build`. If `game.json` is wrong, the build stops and says which field to fix.
+   `scripts/static-games.mjs` copies the game to `/play/<slug>/`, points its MediaPipe and three.js
+   links at this site's own copies, and stops the build if the game still loads anything from
+   another server.
+4. `npx playwright test tests/standalone.spec.ts` checks that it loads with no errors.
+
+Games built on the shared code (`games/<slug>/index.html` + `main.ts`, the shell or the kit) are
+scaffolded with `npm run new-game <slug>`. Home, shelves, game pages, credits and the sitemap are
+all generated from the `game.json` files.
 
 ## Deploy (Vercel; the owner does this)
 

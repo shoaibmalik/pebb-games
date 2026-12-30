@@ -2,7 +2,38 @@
   "title": "Farm Defender",
   "slug": "farm-defender",
   "description": "Raiders are after your crops. Place and upgrade defenders along the path and hold out through every wave.",
-  "category": "puzzle-and-strategy",
+  "category": "action",
+  "no": 8,
+  "line": "Raiders are coming for the crops.",
+  "how": "Place defenders beside the path, upgrade them, and beat the drum when things get desperate.",
+  "keys": [
+    [
+      "1–5",
+      "Choose defender"
+    ],
+    [
+      "Click",
+      "Place"
+    ],
+    [
+      "Space",
+      "Next wave"
+    ],
+    [
+      "D",
+      "Drum"
+    ],
+    [
+      "F",
+      "Speed"
+    ]
+  ],
+  "art": [
+    "wheat",
+    "rays",
+    "must"
+  ],
+  "phone": true,
   "tags": [
     "strategy",
     "tower defence",

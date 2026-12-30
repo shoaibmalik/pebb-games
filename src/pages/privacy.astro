@@ -6,14 +6,14 @@ import Contact from '../components/Contact.astro';
 import site from '../data/site.json';
 const updated = new Date(site.policyUpdated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 ---
-<Base title="Privacy policy" description="How Pebblish Games handles your information: no accounts, camera video never leaves your device, saves stay in your browser, and non-personalised Google ads on some 12+ pages only.">
-  <article class="prose">
+<Base title="Privacy policy" description="How Teeli Games handles your information: no accounts, camera video never leaves your device, saves stay in your browser, and non-personalised Google ads on some 12+ pages only.">
+  <main id="main" class="wrap"><article class="prose">
     <h1>Privacy policy</h1>
     <p class="meta">Last updated {updated}</p>
     <p class="lede">The short version: there are no accounts, camera video never leaves your device, and your progress is saved only in your browser. Some pages for ages 12 and up may show non-personalised ads from Google, which use cookies. There are no ads on the games for little ones.</p>
 
     <h2>Who we are</h2>
-    <p>Pebblish Games (games.pebblish.me) is run by <a href="https://pebblish.me">Pebblish</a>. In this policy, “we” means Pebblish. You can reach us through <Contact />.</p>
+    <p>Teeli Games (games.pebblish.me) is run by <a href="https://pebblish.me">Pebblish</a>. In this policy, “we” means Pebblish. You can reach us through <Contact />.</p>
 
     <h2>What we do not collect</h2>
     <ul>
@@ -23,7 +23,7 @@ const updated = new Date(site.policyUpdated).toLocaleDateString('en-GB', { day: 
     </ul>
 
     <h2>The camera</h2>
-    <p>The move-and-learn games can use your camera, only after you choose to turn it on and your browser asks your permission. The picture is processed inside your browser, on your device, to find the position of arms and bodies. It is never recorded, stored, or sent to us or anyone else. The camera turns off when the game is closed. The software that does this is served from our own site, so no other company receives the video or knows the camera is on.</p>
+    <p>The games for little ones and the games on the “Play with your hands” shelf can use your camera, only after you choose to play with it and your browser asks your permission. The picture is processed inside your browser, on your device, to find the position of hands, faces or bodies. It is never recorded, stored, or sent to us or anyone else. The camera turns off when the game is closed. The software that does this is served from our own site, so no other company receives the video or knows the camera is on.</p>
 
     <h2>What is stored on your device</h2>
     <p>The site uses your browser’s local storage to remember things on this device only. It is never sent to us. This includes:</p>
@@ -57,5 +57,5 @@ const updated = new Date(site.policyUpdated).toLocaleDateString('en-GB', { day: 
 
     <h2>Changes</h2>
     <p>If we change how the site handles information, we will update this page and the date at the top.</p>
-  </article>
+  </article></main>
 </Base>

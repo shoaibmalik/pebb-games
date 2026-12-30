@@ -1,0 +1,57 @@
+{
+  "title": "Head-Tilt Racer",
+  "slug": "head-tilt-racer",
+  "description": "Tilt your head to change lanes. Face the camera and tilt gently toward a shoulder, then straighten up.",
+  "category": "camera",
+  "no": 38,
+  "line": "Tilt your head to change lanes.",
+  "how": "Face the camera and tilt gently toward a shoulder, then straighten up.",
+  "keys": [
+    [
+      "Head tilt",
+      "Change lane"
+    ],
+    [
+      "← →",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "lanes",
+    "rays",
+    "red"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "camera",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#d63a22",
+  "howToPlay": [
+    "Face the camera and tilt gently toward a shoulder, then straighten up."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "Hand, face and body tracking (runs on your device)",
+      "who": "Google MediaPipe",
+      "source": "https://ai.google.dev/edge/mediapipe",
+      "licence": "Apache 2.0"
+    }
+  ]
+}

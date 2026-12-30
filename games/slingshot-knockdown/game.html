@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Slingshot Knockdown</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,sans-serif}
+  body{display:grid;place-items:center;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block}
+  #menu{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#0b1826e8;text-align:center;padding:24px}
+  #menu[hidden]{display:none}
+  h1{margin:0;font-size:2.2rem}
+  p{margin:0;max-width:22rem;line-height:1.5}
+  button{font:600 1.1rem system-ui;padding:14px 32px;border:0;border-radius:10px;background:#ffc53d;color:#222;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Slingshot Knockdown game"></canvas>
+<div id="menu"><h1>Slingshot Knockdown</h1><p>Drag back from the slingshot and release. Knock out every purple blob with 4 stones.</p><p id="msg" role="status"></p><button id="go">Play</button></div>
+<script>
+const W = 400, H = 640;
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), menu = document.getElementById('menu');
+let playing = false, score = 0, best = 0, audio, scale = 1;
+try { best = +localStorage.getItem(document.title) || 0; } catch {}
+function resize() {
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+  canvas.width = W * scale * devicePixelRatio; canvas.height = H * scale * devicePixelRatio;
+  ctx.setTransform(scale * devicePixelRatio, 0, 0, scale * devicePixelRatio, 0, 0);
+}
+addEventListener('resize', resize); resize();
+function beep(f, d = .12) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+}
+function box(x, y, w, h, color, r = 6) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+function dot(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function txt(s, x, y, size = 20, color = '#fff', align = 'center') {
+  ctx.font = `700 ${size}px system-ui`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+function over(message) {
+  playing = false; best = Math.max(best, score);
+  try { localStorage.setItem(document.title, best); } catch {}
+  document.getElementById('msg').textContent = `${message} Score ${score}. Best ${best}.`;
+  document.getElementById('go').textContent = 'Play again';
+  menu.hidden = false;
+}
+
+const SX = 75, SY = 470, GROUND = 560;
+let blocks, ball, aim, shots, level;
+function build() {
+  blocks = []; ball = null; aim = null; shots = 4;
+  const towers = level < 3 ? 2 : 3;
+  for (let t = 0; t < towers; t++) {
+    const x = 215 + t * (towers === 2 ? 90 : 62), n = 3 + (level + t) % 3;
+    for (let i = 0; i < n; i++) blocks.push({x, y: GROUND - 34 * (i + 1), w: 40, h: 34, vx: 0, vy: 0, fly: false, foe: false});
+    blocks.push({x: x + 6, y: GROUND - 34 * n - 28, w: 28, h: 28, vx: 0, vy: 0, fly: false, foe: true});
+  }
+  blocks.forEach(b => b.y0 = b.y);
+}
+function reset() { level = 1; build(); }
+function kill(b) { b.dead = true; score += b.foe ? 100 : 10; if (b.foe) beep(900, .2); }
+const G = {
+  down(x, y) { if (!ball && shots > 0) aim = {x: SX, y: SY}; this.move(x, y); },
+  move(x, y) {
+    if (!aim) return;
+    const dx = x - SX, dy = y - SY, d = Math.hypot(dx, dy), k = d > 80 ? 80 / d : 1;
+    aim = {x: SX + dx * k, y: SY + dy * k};
+  },
+  up() {
+    if (aim && Math.hypot(SX - aim.x, SY - aim.y) > 12) { ball = {x: aim.x, y: aim.y, vx: (SX - aim.x) * 9, vy: (SY - aim.y) * 9, t: 0}; shots--; beep(300); }
+    aim = null;
+  },
+  update(dt) {
+    if (ball) {
+      ball.t += dt; ball.vy += 700 * dt; ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+      for (const b of blocks) {
+        if (b.fly || b.dead) continue;
+        if (Math.hypot(ball.x - Math.max(b.x, Math.min(ball.x, b.x + b.w)), ball.y - Math.max(b.y, Math.min(ball.y, b.y + b.h))) < 13) {
+          if (b.foe) kill(b); else { b.fly = true; b.vx = ball.vx * .7; b.vy = ball.vy * .7 - 80; ball.vx *= .75; ball.vy *= .75; beep(180); }
+        }
+      }
+      if (ball.y > GROUND - 12) { ball.y = GROUND - 12; ball.vy *= -.4; ball.vx *= .7; }
+      if (ball.x > W + 20 || ball.t > 4) ball = null;
+    }
+    for (const b of [...blocks].sort((a, c) => c.y - a.y)) {
+      if (b.dead) continue;
+      if (b.fly) {
+        b.vy += 700 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+        for (const o of blocks) if (o.foe && !o.dead && Math.abs(o.x - b.x) < 30 && Math.abs(o.y - b.y) < 30) kill(o);
+        if (b.y > GROUND - b.h || b.x > W) kill(b);
+        continue;
+      }
+      let floor = GROUND;
+      for (const o of blocks) if (o !== b && !o.dead && !o.fly && o.x < b.x + b.w - 4 && o.x + o.w > b.x + 4 && o.y >= b.y + b.h - 6) floor = Math.min(floor, o.y);
+      if (b.y + b.h < floor - .5) { b.vy += 700 * dt; b.y = Math.min(floor - b.h, b.y + b.vy * dt); }
+      else {
+        if (b.vy > 0 && b.foe && b.y - b.y0 > 45) kill(b);
+        b.vy = 0;
+      }
+    }
+    blocks = blocks.filter(b => !b.dead);
+    if (!blocks.some(b => b.foe)) { score += shots * 200; level++; beep(1100, .4); build(); }
+    else if (shots === 0 && !ball && !blocks.some(b => b.fly || b.vy)) over(`Out of stones on level ${level}.`);
+  }
+};
+function draw() {
+  box(0, 0, W, H, '#86c5ee', 0); box(0, GROUND, W, H - GROUND, '#4f8a45', 0);
+  for (const b of blocks) {
+    if (b.foe) { dot(b.x + 14, b.y + 14, 14, '#7b4fd6'); dot(b.x + 9, b.y + 11, 4, '#fff'); dot(b.x + 19, b.y + 11, 4, '#fff'); dot(b.x + 9, b.y + 11, 2, '#000'); dot(b.x + 19, b.y + 11, 2, '#000'); }
+    else { box(b.x, b.y, b.w, b.h, '#8a5a2b', 3); box(b.x + 3, b.y + 3, b.w - 6, b.h - 6, '#c98d4e', 3); }
+  }
+  box(SX - 5, SY, 10, GROUND - SY, '#5d3a1a');
+  const p = ball || aim || {x: SX, y: SY};
+  if (aim) {
+    ctx.strokeStyle = '#3b2410'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(SX - 8, SY); ctx.lineTo(aim.x, aim.y); ctx.lineTo(SX + 8, SY); ctx.stroke();
+    for (let t = .05; t < .4; t += .05) dot(aim.x + (SX - aim.x) * 9 * t, aim.y + (SY - aim.y) * 9 * t + 350 * t * t, 3, '#fff');
+  }
+  if (ball || shots > 0) dot(p.x, p.y, 12, '#444');
+  txt(`Level ${level}`, 14, 24, 20, '#123', 'left'); txt(`Score ${score}`, W - 14, 24, 20, '#123', 'right'); txt(`Stones ${shots}`, W / 2, 24, 20, '#123');
+}
+
+
+reset();
+document.getElementById('go').onclick = e => {
+  audio ??= new AudioContext(); e.target.blur(); score = 0; reset(); playing = true; menu.hidden = true;
+};
+let press = null;
+const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
+addEventListener('pointerdown', e => { if (!playing) return; const [x, y] = at(e); press = {x, y, swiped: false}; G.down?.(x, y); });
+addEventListener('pointermove', e => {
+  if (!playing) return;
+  const [x, y] = at(e); G.move?.(x, y, !!press);
+  if (press && !press.swiped && G.swipe && Math.hypot(x - press.x, y - press.y) > 24) {
+    press.swiped = true;
+    G.swipe(Math.abs(x - press.x) > Math.abs(y - press.y) ? (x > press.x ? 'right' : 'left') : (y > press.y ? 'down' : 'up'));
+  }
+});
+addEventListener('pointerup', e => { if (playing && press) { const [x, y] = at(e); G.up?.(x, y); if (!press.swiped) G.tap?.(x, y); } press = null; });
+addEventListener('pointercancel', () => press = null);
+addEventListener('keydown', e => {
+  if (!playing) return;
+  if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
+  if (e.key.startsWith('Arrow') && G.swipe) G.swipe(e.key.slice(5).toLowerCase());
+  G.key?.(e.key, e.repeat);
+});
+let last = performance.now();
+requestAnimationFrame(function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (playing) G.update?.(dt);
+  draw();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

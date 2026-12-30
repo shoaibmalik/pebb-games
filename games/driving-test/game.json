@@ -1,8 +1,35 @@
 {
-  "title": "Driving Test Simulator",
+  "title": "Driving Test",
   "slug": "driving-test",
   "description": "Practise the L track, S bend, parallel and garage parking and a town road with signals, then take the test.",
-  "category": "simulators",
+  "category": "driving",
+  "no": 11,
+  "line": "L track, parking and road rules.",
+  "how": "Practise each shape, then take the full mock test. Traffic keeps left.",
+  "keys": [
+    [
+      "Arrows / WASD",
+      "Drive"
+    ],
+    [
+      "R F N",
+      "Gears"
+    ],
+    [
+      "X",
+      "Centre wheel"
+    ],
+    [
+      "P",
+      "Pause"
+    ]
+  ],
+  "art": [
+    "car",
+    "halftone",
+    "ultra"
+  ],
+  "phone": true,
   "tags": [
     "driving",
     "3d",

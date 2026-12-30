@@ -1,37 +1,51 @@
 [
   {
-    "slug": "kids-move-and-learn",
-    "title": "Kids Move and Learn",
-    "short": "Move & Learn",
-    "description": "Camera games for ages 2 to 5. Big arm and body moves, a friendly narrator, and no reading needed.",
-    "colour": "#ff7a45"
+    "slug": "action",
+    "title": "Action",
+    "nav": "Action",
+    "line": "Tanks, drones and last-one-standing fights.",
+    "glyph": "✦"
   },
   {
-    "slug": "action-and-skill",
-    "title": "Action and Skill",
-    "short": "Action & Skill",
-    "description": "Games for ages 12 and up. Quick reflexes, smart moves and a best score to beat, with keyboard, mouse or touch.",
-    "colour": "#7a4bd0"
+    "slug": "driving",
+    "title": "Wheels & wings",
+    "nav": "Wheels & wings",
+    "line": "Rickshaws, boats, planes and a driving test.",
+    "glyph": "➤"
   },
   {
-    "slug": "puzzle-and-strategy",
-    "title": "Puzzle and Strategy",
-    "short": "Puzzle & Strategy",
-    "description": "Games for ages 12 and up. Plan ahead, think it through, and win with smart moves rather than fast fingers.",
-    "colour": "#2f8fe8"
+    "slug": "missions",
+    "title": "Missions & trades",
+    "nav": "Missions & trades",
+    "line": "Rescue, demolish, dive, build and run a business.",
+    "glyph": "⚑"
   },
   {
-    "slug": "create-and-design",
-    "title": "Create and Design",
-    "short": "Create & Design",
-    "description": "Games for ages 12 and up. Design, decorate and show off what you make.",
-    "colour": "#d63aa0"
+    "slug": "arcade",
+    "title": "Arcade",
+    "nav": "Arcade",
+    "line": "Quick goes. One more try.",
+    "glyph": "▲"
   },
   {
-    "slug": "simulators",
-    "title": "Simulators",
-    "short": "Simulators",
-    "description": "Games for ages 12 and up. Learn to drive and fly step by step, with a coach that points at the next control.",
-    "colour": "#2fbf8f"
+    "slug": "puzzle",
+    "title": "Puzzle",
+    "nav": "Puzzle",
+    "line": "Slow down and think it through.",
+    "glyph": "▦"
+  },
+  {
+    "slug": "camera",
+    "title": "Play with your hands",
+    "nav": "Camera",
+    "line": "Uses your webcam. Mouse or keys work too.",
+    "glyph": "◉"
+  },
+  {
+    "slug": "kids",
+    "title": "Little ones",
+    "nav": "Kids",
+    "line": "Big movements and real voices, for ages 2 to 5.",
+    "glyph": "☻"
   }
 ]

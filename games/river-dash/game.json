@@ -2,7 +2,34 @@
   "title": "River Dash",
   "slug": "river-dash",
   "description": "Race speedboats downriver. Dodge rocks and logs, grab fuel for boost and spin off the ramps.",
-  "category": "action-and-skill",
+  "category": "driving",
+  "no": 13,
+  "line": "Race the river, spin off the ramps.",
+  "how": "Dodge rocks and logs, grab fuel, and land straight after a full spin for a burst of speed.",
+  "keys": [
+    [
+      "← →",
+      "Steer, spin"
+    ],
+    [
+      "↑",
+      "Throttle"
+    ],
+    [
+      "↓",
+      "Brake"
+    ],
+    [
+      "Space",
+      "Boost"
+    ]
+  ],
+  "art": [
+    "boat",
+    "arch",
+    "ultra"
+  ],
+  "phone": true,
   "tags": [
     "racing",
     "3d",

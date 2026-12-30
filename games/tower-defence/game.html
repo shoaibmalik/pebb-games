@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Tower Defence</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,sans-serif}
+  body{display:grid;place-items:center;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block}
+  #menu{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#0b1826e8;text-align:center;padding:24px}
+  #menu[hidden]{display:none}
+  h1{margin:0;font-size:2.2rem}
+  p{margin:0;max-width:22rem;line-height:1.5}
+  button{font:600 1.1rem system-ui;padding:14px 32px;border:0;border-radius:10px;background:#ffc53d;color:#222;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Tower Defence game"></canvas>
+<div id="menu"><h1>Tower Defence</h1><p>Pick a tower, tap grass to build, tap a tower to upgrade. Press Next wave when ready.</p><p id="msg" role="status"></p><button id="go">Play</button></div>
+<script>
+const W = 400, H = 640;
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), menu = document.getElementById('menu');
+let playing = false, score = 0, best = 0, audio, scale = 1;
+try { best = +localStorage.getItem(document.title) || 0; } catch {}
+function resize() {
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+  canvas.width = W * scale * devicePixelRatio; canvas.height = H * scale * devicePixelRatio;
+  ctx.setTransform(scale * devicePixelRatio, 0, 0, scale * devicePixelRatio, 0, 0);
+}
+addEventListener('resize', resize); resize();
+function beep(f, d = .12) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+}
+function box(x, y, w, h, color, r = 6) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+function dot(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function txt(s, x, y, size = 20, color = '#fff', align = 'center') {
+  ctx.font = `700 ${size}px system-ui`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+function over(message) {
+  playing = false; best = Math.max(best, score);
+  try { localStorage.setItem(document.title, best); } catch {}
+  document.getElementById('msg').textContent = `${message} Score ${score}. Best ${best}.`;
+  document.getElementById('go').textContent = 'Play again';
+  menu.hidden = false;
+}
+
+const C = 40, TOP = 40;
+const route = [[-1, 1], [8, 1], [8, 4], [1, 4], [1, 7], [8, 7], [8, 10], [1, 10], [1, 14]].map(([x, y]) => ({x: x * C + 20, y: TOP + y * C + 20}));
+const onRoad = (c, r) => route.slice(1).some((b, i) => {
+  const a = route[i], x = c * C + 20, y = TOP + r * C + 20;
+  return x >= Math.min(a.x, b.x) && x <= Math.max(a.x, b.x) && y >= Math.min(a.y, b.y) && y <= Math.max(a.y, b.y);
+});
+const kinds = [
+  {name: 'Arrow', cost: 40, dmg: 10, range: 90, rate: .5, color: '#4cc36b'},
+  {name: 'Cannon', cost: 70, dmg: 22, range: 80, rate: 1.1, splash: 45, color: '#e8553d'},
+  {name: 'Frost', cost: 60, dmg: 4, range: 80, rate: .8, slow: 1.5, color: '#58c4ff'}
+];
+let towers, foes, shots, gold, lives, wave, pending, spawnIn, pick;
+function reset() { towers = []; foes = []; shots = []; gold = 120; lives = 10; wave = 0; pending = 0; spawnIn = 0; pick = 0; }
+function startWave() { if (!pending && !foes.length) { wave++; pending = 6 + wave * 2; } }
+function tapAt(x, y) {
+  if (y >= 600) { if (x > 300) startWave(); else pick = Math.min(2, x / 100 | 0); return; }
+  const c = x / C | 0, r = (y - TOP) / C | 0;
+  if (y < TOP || r > 13) return;
+  const t = towers.find(t => t.c === c && t.r === r);
+  if (t) {
+    const price = t.kind.cost * t.level;
+    if (t.level < 3 && gold >= price) { gold -= price; t.level++; beep(900, .2); }
+  } else if (!onRoad(c, r) && gold >= kinds[pick].cost) {
+    gold -= kinds[pick].cost; towers.push({c, r, x: c * C + 20, y: TOP + r * C + 20, kind: kinds[pick], level: 1, cool: 0}); beep(600);
+  }
+}
+const G = {
+  tap: tapAt,
+  key(k) { if (k === '1' || k === '2' || k === '3') pick = k - 1; if (k === ' ') startWave(); },
+  update(dt) {
+    if (pending && (spawnIn -= dt) <= 0) {
+      const boss = pending === 1 && wave % 5 === 0, hp = (25 + wave * wave * 4) * (boss ? 6 : 1);
+      foes.push({x: route[0].x, y: route[0].y, i: 1, hp, max: hp, speed: boss ? 30 : 45 + Math.min(wave, 20), slow: 0, boss});
+      pending--; spawnIn = .7;
+    }
+    for (const f of foes) {
+      f.slow -= dt;
+      const to = route[f.i], d = Math.hypot(to.x - f.x, to.y - f.y), step = f.speed * (f.slow > 0 ? .5 : 1) * dt;
+      if (d <= step) { f.x = to.x; f.y = to.y; if (++f.i === route.length) { f.out = true; lives -= f.boss ? 5 : 1; beep(130, .3); } }
+      else { f.x += (to.x - f.x) / d * step; f.y += (to.y - f.y) / d * step; }
+    }
+    foes = foes.filter(f => !f.out);
+    for (const t of towers) {
+      t.cool -= dt;
+      if (t.cool > 0) continue;
+      // Aim at the enemy farthest along the road.
+      const f = foes.filter(f => Math.hypot(f.x - t.x, f.y - t.y) < t.kind.range + t.level * 8).sort((a, b) => b.i - a.i)[0];
+      if (!f) continue;
+      t.cool = t.kind.rate; shots.push({x: t.x, y: t.y, fx: f.x, fy: f.y, life: .1, color: t.kind.color});
+      for (const e of t.kind.splash ? foes.filter(e => Math.hypot(e.x - f.x, e.y - f.y) < t.kind.splash) : [f]) {
+        e.hp -= t.kind.dmg * t.level; if (t.kind.slow) e.slow = t.kind.slow;
+      }
+    }
+    for (const f of foes) if (f.hp <= 0) { gold += f.boss ? 60 : 6; score += f.boss ? 100 : 10; }
+    foes = foes.filter(f => f.hp > 0);
+    shots.forEach(s => s.life -= dt); shots = shots.filter(s => s.life > 0);
+    if (lives <= 0) over(`The base fell on wave ${wave}.`);
+  }
+};
+function draw() {
+  box(0, 0, W, H, '#35603a', 0);
+  ctx.strokeStyle = '#d9b77c'; ctx.lineWidth = 32; ctx.lineJoin = 'round'; ctx.beginPath(); route.forEach(p => ctx.lineTo(p.x, p.y)); ctx.stroke();
+  for (const t of towers) {
+    box(t.x - 17, t.y - 17, 34, 34, '#2b2f36'); dot(t.x, t.y, 11, t.kind.color);
+    txt('•'.repeat(t.level), t.x, t.y + 13, 12);
+  }
+  for (const f of foes) {
+    const r = f.boss ? 17 : 11;
+    dot(f.x, f.y, r, f.slow > 0 ? '#9fd8ff' : '#7b4fd6'); box(f.x - 12, f.y - r - 7, 24, 4, '#400', 0); box(f.x - 12, f.y - r - 7, 24 * Math.max(0, f.hp / f.max), 4, '#6f6', 0);
+  }
+  for (const s of shots) { ctx.strokeStyle = s.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.fx, s.fy); ctx.stroke(); }
+  box(0, 0, W, TOP, '#1d2733', 0); box(0, 600, W, 40, '#1d2733', 0);
+  txt(`Gold ${gold}`, 12, 20, 18, '#ffd23f', 'left'); txt(`Wave ${wave}`, W / 2, 20, 18); txt(`♥ ${lives}`, W - 12, 20, 18, '#ff7b7b', 'right');
+  kinds.forEach((k, i) => { box(i * 100 + 3, 603, 94, 34, i === pick ? k.color : '#3b4a5c'); txt(`${k.name} ${k.cost}`, i * 100 + 50, 620, 14, i === pick ? '#111' : '#fff'); });
+  const busy = pending || foes.length;
+  box(303, 603, 94, 34, busy ? '#3b4a5c' : '#ffc53d'); txt(busy ? 'Fighting' : 'Next wave', 350, 620, 14, busy ? '#aaa' : '#222');
+}
+
+
+reset();
+document.getElementById('go').onclick = e => {
+  audio ??= new AudioContext(); e.target.blur(); score = 0; reset(); playing = true; menu.hidden = true;
+};
+let press = null;
+const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
+addEventListener('pointerdown', e => { if (!playing) return; const [x, y] = at(e); press = {x, y, swiped: false}; G.down?.(x, y); });
+addEventListener('pointermove', e => {
+  if (!playing) return;
+  const [x, y] = at(e); G.move?.(x, y, !!press);
+  if (press && !press.swiped && G.swipe && Math.hypot(x - press.x, y - press.y) > 24) {
+    press.swiped = true;
+    G.swipe(Math.abs(x - press.x) > Math.abs(y - press.y) ? (x > press.x ? 'right' : 'left') : (y > press.y ? 'down' : 'up'));
+  }
+});
+addEventListener('pointerup', e => { if (playing && press) { const [x, y] = at(e); G.up?.(x, y); if (!press.swiped) G.tap?.(x, y); } press = null; });
+addEventListener('pointercancel', () => press = null);
+addEventListener('keydown', e => {
+  if (!playing) return;
+  if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
+  if (e.key.startsWith('Arrow') && G.swipe) G.swipe(e.key.slice(5).toLowerCase());
+  G.key?.(e.key, e.repeat);
+});
+let last = performance.now();
+requestAnimationFrame(function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (playing) G.update?.(dt);
+  draw();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

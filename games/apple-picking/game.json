@@ -2,7 +2,26 @@
   "title": "Apple Picking",
   "slug": "apple-picking",
   "description": "Reach up high to pick an apple, then bring it down into the basket.",
-  "category": "kids-move-and-learn",
+  "category": "kids",
+  "no": 48,
+  "line": "Reach up, pick, drop in the basket.",
+  "how": "Reach high for an apple, then bring it down. Stand the child about 2 m from the camera in good light. Sit nearby and keep play to 10–15 minutes.",
+  "keys": [
+    [
+      "Body movement",
+      "Play"
+    ],
+    [
+      "Touch, mouse, remote",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "apple",
+    "checks",
+    "leaf"
+  ],
+  "phone": true,
   "tags": [
     "counting",
     "reaching",

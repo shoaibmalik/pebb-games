@@ -1,0 +1,57 @@
+{
+  "title": "Sky Hunt",
+  "slug": "sky-hunt",
+  "description": "Hunting birds without a tired thumb. An easier hunt: aim with a relaxed hand.",
+  "category": "camera",
+  "no": 34,
+  "line": "Hunting birds without a tired thumb.",
+  "how": "An easier hunt: aim with a relaxed hand.",
+  "keys": [
+    [
+      "Hand",
+      "Aim and shoot"
+    ],
+    [
+      "Mouse",
+      "Also works"
+    ]
+  ],
+  "art": [
+    "flock",
+    "arch",
+    "red"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "camera",
+    "mouse",
+    "touch"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#d63a22",
+  "howToPlay": [
+    "An easier hunt: aim with a relaxed hand."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "Hand, face and body tracking (runs on your device)",
+      "who": "Google MediaPipe",
+      "source": "https://ai.google.dev/edge/mediapipe",
+      "licence": "Apache 2.0"
+    }
+  ]
+}

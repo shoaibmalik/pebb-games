@@ -2,7 +2,42 @@
   "title": "Cannon Crew",
   "slug": "cannon-crew",
   "description": "Take turns lobbing shells across the hills. Read the wind, blast the ground away and knock out the other crew.",
-  "category": "puzzle-and-strategy",
+  "category": "action",
+  "no": 7,
+  "line": "Turn-based artillery, for one or two.",
+  "how": "Read the wind, set your angle, and blow the ground from under the other crew.",
+  "keys": [
+    [
+      "Drag",
+      "Aim and fire"
+    ],
+    [
+      "← →",
+      "Angle"
+    ],
+    [
+      "↑ ↓",
+      "Power"
+    ],
+    [
+      "A D",
+      "Move"
+    ],
+    [
+      "1–5",
+      "Shell"
+    ],
+    [
+      "Space",
+      "Fire"
+    ]
+  ],
+  "art": [
+    "cannon",
+    "stripes",
+    "red"
+  ],
+  "phone": true,
   "tags": [
     "strategy",
     "aiming",

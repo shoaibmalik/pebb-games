@@ -2,7 +2,34 @@
   "title": "Falcon Valley",
   "slug": "falcon-valley",
   "description": "Fly seven aircraft on fifteen missions across a 3D valley: mail runs, firefighting, rescues, night landings and free flight.",
-  "category": "simulators",
+  "category": "driving",
+  "no": 14,
+  "line": "Fifteen flying missions over one big valley.",
+  "how": "Take off, fly the mission and land. Every cockpit button can be clicked.",
+  "keys": [
+    [
+      "Arrows",
+      "Fly"
+    ],
+    [
+      "W S",
+      "Power"
+    ],
+    [
+      "P",
+      "Pause"
+    ],
+    [
+      "M",
+      "Mute"
+    ]
+  ],
+  "art": [
+    "plane",
+    "rays",
+    "red"
+  ],
+  "phone": true,
   "tags": [
     "flying",
     "3d",

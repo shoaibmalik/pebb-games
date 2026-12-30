@@ -6,7 +6,6 @@
   ],
   "exclude": [
     "dist",
-    "source-games",
     "public",
     "node_modules"
   ],

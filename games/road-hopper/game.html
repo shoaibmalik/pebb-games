@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Road Hopper</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#101820;color:#fff;font-family:system-ui,sans-serif}
+  body{display:grid;place-items:center;height:100dvh;touch-action:none;user-select:none;-webkit-user-select:none}
+  canvas{display:block}
+  #menu{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:#0b1826e8;text-align:center;padding:24px}
+  #menu[hidden]{display:none}
+  h1{margin:0;font-size:2.2rem}
+  p{margin:0;max-width:22rem;line-height:1.5}
+  button{font:600 1.1rem system-ui;padding:14px 32px;border:0;border-radius:10px;background:#ffc53d;color:#222;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Road Hopper game"></canvas>
+<div id="menu"><h1>Road Hopper</h1><p>Tap to hop forward, swipe or use arrows to move. Dodge traffic and ride the logs.</p><p id="msg" role="status"></p><button id="go">Play</button></div>
+<script>
+const W = 400, H = 640;
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), menu = document.getElementById('menu');
+let playing = false, score = 0, best = 0, audio, scale = 1;
+try { best = +localStorage.getItem(document.title) || 0; } catch {}
+function resize() {
+  scale = Math.min(innerWidth / W, innerHeight / H);
+  canvas.style.width = W * scale + 'px'; canvas.style.height = H * scale + 'px';
+  canvas.width = W * scale * devicePixelRatio; canvas.height = H * scale * devicePixelRatio;
+  ctx.setTransform(scale * devicePixelRatio, 0, 0, scale * devicePixelRatio, 0, 0);
+}
+addEventListener('resize', resize); resize();
+function beep(f, d = .12) {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = 'triangle'; o.frequency.value = f;
+  g.gain.setValueAtTime(.12, audio.currentTime); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + d);
+  o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d);
+}
+function box(x, y, w, h, color, r = 6) { ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
+function dot(x, y, r, color) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function txt(s, x, y, size = 20, color = '#fff', align = 'center') {
+  ctx.font = `700 ${size}px system-ui`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillStyle = color; ctx.fillText(s, x, y);
+}
+function over(message) {
+  playing = false; best = Math.max(best, score);
+  try { localStorage.setItem(document.title, best); } catch {}
+  document.getElementById('msg').textContent = `${message} Score ${score}. Best ${best}.`;
+  document.getElementById('go').textContent = 'Play again';
+  menu.hidden = false;
+}
+
+const C = 40;
+let rows, player, peak, cam, limit;
+function makeRow(n) {
+  if (n < 3 || n % 6 === 0) return {type: 'grass', items: []};
+  const type = n % 6 >= 4 ? 'river' : 'road';
+  const speed = (40 + Math.random() * 45 + Math.min(n, 80) * .7) * (n % 2 ? 1 : -1);
+  const w = type === 'road' ? 60 : 110, gap = type === 'road' ? 200 : 175;
+  const offset = Math.random() * gap;
+  return {type, speed, items: [0, 1, 2].map(i => ({x: offset + i * gap, w}))};
+}
+const row = n => rows[n] ??= makeRow(n);
+function reset() { rows = {}; player = {x: W / 2, n: 1}; peak = 1; cam = 0; limit = 12; }
+function hop(d) {
+  if (d === 'up') player.n++; else if (d === 'down') player.n = Math.max(0, player.n - 1, peak - 3);
+  else player.x = Math.max(20, Math.min(W - 20, player.x + (d === 'left' ? -C : C)));
+  beep(500, .05);
+  if (player.n > peak) { score += player.n - peak; peak = player.n; limit = 12; }
+}
+const G = {
+  swipe: hop, tap() { hop('up'); },
+  update(dt) {
+    cam += (Math.max(0, peak - 4) - cam) * Math.min(1, dt * 6);
+    limit -= dt;
+    for (let n = Math.max(0, Math.floor(cam) - 1); n < cam + 18; n++) {
+      const r = row(n);
+      // Items wrap around a 600px loop so they enter from off screen.
+      r.items.forEach(i => i.x = ((i.x + r.speed * dt + 100) % 600 + 600) % 600 - 100);
+    }
+    const r = row(player.n), on = r.items.find(i => player.x > i.x - 8 && player.x < i.x + i.w + 8);
+    if (r.type === 'road' && r.items.some(i => player.x + 13 > i.x && player.x - 13 < i.x + i.w)) return over('Hit by traffic.');
+    if (r.type === 'river') {
+      if (!on) return over('Splash!');
+      player.x += r.speed * dt;
+      if (player.x < 0 || player.x > W) return over('Swept away.');
+    }
+    if (limit <= 0) over('Too slow.');
+  }
+};
+function draw() {
+  box(0, 0, W, H, '#4f8a45', 0);
+  const yOf = n => H - 60 - (n - cam) * C;
+  for (let n = Math.max(0, Math.floor(cam) - 1); n < cam + 17; n++) {
+    const r = row(n), y = yOf(n) - 20;
+    box(0, y, W, C + 1, r.type === 'road' ? '#4a4f59' : r.type === 'river' ? '#3b8fd0' : n % 2 ? '#4f8a45' : '#589a4d', 0);
+    r.items.forEach(i => {
+      if (r.type === 'road') { box(i.x, y + 6, i.w, 28, n % 3 ? '#e8b33d' : '#d9534f', 8); box(i.x + (r.speed > 0 ? 36 : 8), y + 10, 16, 20, '#bfe3ff', 3); }
+      else box(i.x, y + 5, i.w, 30, '#8a5a2b', 14);
+    });
+  }
+  const y = yOf(player.n);
+  dot(player.x, y, 15, '#f4f1de'); dot(player.x - 5, y - 4, 3, '#000'); dot(player.x + 5, y - 4, 3, '#000'); box(player.x - 4, y + 1, 8, 6, '#ff8c32', 2);
+  txt(`${score}`, W / 2, 36, 34); txt(`${Math.ceil(limit)}s`, W - 14, 36, 18, '#fff', 'right');
+}
+
+
+reset();
+document.getElementById('go').onclick = e => {
+  audio ??= new AudioContext(); e.target.blur(); score = 0; reset(); playing = true; menu.hidden = true;
+};
+let press = null;
+const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / scale, (e.clientY - r.top) / scale]; };
+addEventListener('pointerdown', e => { if (!playing) return; const [x, y] = at(e); press = {x, y, swiped: false}; G.down?.(x, y); });
+addEventListener('pointermove', e => {
+  if (!playing) return;
+  const [x, y] = at(e); G.move?.(x, y, !!press);
+  if (press && !press.swiped && G.swipe && Math.hypot(x - press.x, y - press.y) > 24) {
+    press.swiped = true;
+    G.swipe(Math.abs(x - press.x) > Math.abs(y - press.y) ? (x > press.x ? 'right' : 'left') : (y > press.y ? 'down' : 'up'));
+  }
+});
+addEventListener('pointerup', e => { if (playing && press) { const [x, y] = at(e); G.up?.(x, y); if (!press.swiped) G.tap?.(x, y); } press = null; });
+addEventListener('pointercancel', () => press = null);
+addEventListener('keydown', e => {
+  if (!playing) return;
+  if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault();
+  if (e.key.startsWith('Arrow') && G.swipe) G.swipe(e.key.slice(5).toLowerCase());
+  G.key?.(e.key, e.repeat);
+});
+let last = performance.now();
+requestAnimationFrame(function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now;
+  if (playing) G.update?.(dt);
+  draw();
+  requestAnimationFrame(frame);
+});
+</script>
+</body>
+</html>

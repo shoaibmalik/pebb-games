@@ -1,0 +1,50 @@
+{
+  "title": "Road Hopper",
+  "slug": "road-hopper",
+  "description": "Across the traffic, over the logs. Hop forward, dodge the traffic and ride the logs.",
+  "category": "arcade",
+  "no": 27,
+  "line": "Across the traffic, over the logs.",
+  "how": "Hop forward, dodge the traffic and ride the logs.",
+  "keys": [
+    [
+      "Tap",
+      "Hop"
+    ],
+    [
+      "Swipe or arrows",
+      "Move"
+    ]
+  ],
+  "art": [
+    "frog",
+    "checks",
+    "leaf"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#3d7d3a",
+  "howToPlay": [
+    "Hop forward, dodge the traffic and ride the logs."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "title": "Brick Breaker",
+  "slug": "brick-breaker",
+  "description": "Keep the ball up, break the wall. Catch the falling boosts as you clear each wall.",
+  "category": "arcade",
+  "no": 28,
+  "line": "Keep the ball up, break the wall.",
+  "how": "Catch the falling boosts as you clear each wall.",
+  "keys": [
+    [
+      "Mouse, finger, arrows",
+      "Move"
+    ],
+    [
+      "Space",
+      "Launch"
+    ]
+  ],
+  "art": [
+    "bricks",
+    "arch",
+    "must"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-30",
+  "colour": "#eeb02b",
+  "howToPlay": [
+    "Catch the falling boosts as you clear each wall."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

@@ -1,51 +1,33 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import type { ImageMetadata } from 'astro';
 import categories from '../data/categories.json';
-import popular from '../data/popular.json';
 
-export type Game = CollectionEntry<'games'>['data'] & { thumb: ImageMetadata; preview?: string };
-export type Category = (typeof categories)[number];
+/** standalone: games/<slug>/game.html, one self-contained file served as supplied (see scripts/static-games.mjs).
+    Otherwise the game is built from games/<slug>/index.html and uses the shared code (shell or kit). */
+export type Game = CollectionEntry<'games'>['data'] & { standalone: boolean; camera: boolean };
+export type Shelf = (typeof categories)[number];
 
-const thumbs = import.meta.glob<{ default: ImageMetadata }>('/games/*/thumb.webp', { eager: true });
-const previews = import.meta.glob('/games/*/preview.webm', { eager: true, query: '?url', import: 'default' });
+const standalone = new Set(Object.keys(import.meta.glob('/games/*/game.html')).map((p) => p.split('/')[2]));
 
-/** Every game with status "live", newest first. Fails the build if a live game has no thumbnail. */
+/** Every game with status "live", in shelf order (their numbers on the boxes). */
 export async function getLiveGames(): Promise<Game[]> {
   const entries = await getCollection('games', ({ data }) => data.status === 'live');
-  return entries
-    .map(({ data }) => {
-      const thumb = thumbs[`/games/${data.slug}/thumb.webp`]?.default;
-      if (!thumb) throw new Error(`games/${data.slug}/thumb.webp is missing. Add a 4:3 image at least 640x480.`);
-      const preview = previews[`/games/${data.slug}/preview.webm`] as string | undefined;
-      return { ...data, thumb, preview };
-    })
-    .sort((a, b) => b.dateAdded.localeCompare(a.dateAdded) || a.title.localeCompare(b.title));
+  const games = entries
+    .map(({ data }) => ({ ...data, standalone: standalone.has(data.slug), camera: data.controls.includes('camera') }))
+    .sort((a, b) => a.no - b.no);
+  const seen = new Map<number, string>();
+  for (const g of games) {
+    if (seen.has(g.no)) throw new Error(`games/${g.slug}/game.json: "no" ${g.no} is already used by ${seen.get(g.no)}. Give it the next free number.`);
+    seen.set(g.no, g.slug);
+  }
+  return games;
 }
 
-export function popularOrder(games: Game[]): Game[] {
-  const rank = (slug: string) => {
-    const i = popular.order.indexOf(slug);
-    return i === -1 ? Infinity : i;
-  };
-  return [...games].sort((a, b) => rank(a.slug) - rank(b.slug));
-}
+export const shelfOf = (slug: string): Shelf => categories.find((c) => c.slug === slug)!;
+/** Shelves that have at least one live game, in order. */
+export const activeShelves = (games: Game[]) =>
+  categories.map((c) => ({ ...c, count: games.filter((g) => g.category === c.slug).length })).filter((c) => c.count > 0);
 
-export function categoryOf(slug: string): Category {
-  return categories.find((c) => c.slug === slug)!;
-}
-
-/** Categories that have at least one live game. */
-export function activeCategories(games: Game[]): (Category & { count: number })[] {
-  return categories
-    .map((c) => ({ ...c, count: games.filter((g) => g.category === c.slug).length }))
-    .filter((c) => c.count > 0);
-}
-
-export const controlLabel: Record<string, string> = {
-  camera: 'Camera',
-  mouse: 'Mouse',
-  touch: 'Touch',
-  keyboard: 'Keyboard',
-};
-
-export const agesLabel = (g: Game) => (g.ages.max >= 18 ? `Ages ${g.ages.min}+` : `Ages ${g.ages.min}–${g.ages.max}`);
+export const boxNo = (g: Game) => `No. ${String(g.no).padStart(2, '0')}`;
+export const device = (g: Game) => (g.camera ? (g.phone ? 'Camera or touch' : 'Camera') : g.phone ? 'Phone + desktop' : 'Desktop only');
+/** a 12+ page may carry an ad; a page with games for little ones never does */
+export const forOlder = (g: Game) => g.ages.min >= 12;
