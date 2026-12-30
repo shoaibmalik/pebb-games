@@ -58,3 +58,15 @@ test('12+ game with its own menu: first Esc goes back to that menu, second Esc c
   await frame.locator('body').press('Escape');
   await expect(page.locator('iframe')).toHaveCount(0);
 });
+
+test('footer pages exist (About, Privacy, Credits), and an unknown address shows the 404 page', async ({ page }) => {
+  for (const [path, h1] of [['/about/', 'About Pebblish Games'], ['/privacy/', 'Privacy policy'], ['/credits/', 'Credits']]) {
+    const res = await page.goto(path);
+    expect(res?.status()).toBe(200);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
+    if (path === '/about/') await expect(page.locator('#grown-ups')).toHaveText('For grown-ups'); // the "For grown-ups" links
+  }
+  await expect(page.getByRole('heading', { name: 'Rooftop Runner' })).toBeVisible(); // credits list every game
+  await page.goto('/no-such-page/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+});

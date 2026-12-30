@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import Contact from '../components/Contact.astro';
+import { getLiveGames, activeCategories } from '../lib/games';
+const games = await getLiveGames();
+const cats = activeCategories(games);
+const kids = games.filter((g) => g.ages.max <= 6).length, older = games.length - kids;
+---
+<Base title="About" description="About Pebblish Games: free browser games for little ones and for ages 12 and up, with no accounts. What grown-ups should know about camera play, saving and ads.">
+  <article class="prose">
+    <h1>About Pebblish Games</h1>
+    <p class="lede">Free games that run in your web browser. Nothing to install, and no accounts.</p>
+
+    <p>There are {games.length} games in {cats.length} groups:</p>
+    <ul>
+      <li><strong>Move-and-learn games for ages 2 to 5</strong> ({kids}). Children play with big arm and body moves in front of a camera, and a friendly narrator explains everything, so no reading is needed. Every one can also be played by tapping or with a mouse.</li>
+      <li><strong>Games for ages 12 and up</strong> ({older}): action, puzzle and strategy, design, and simulators where you learn to drive and fly. They are played with a keyboard, mouse or touch.</li>
+    </ul>
+    <p>Browse them by group: {cats.map((c, i) => <>{i > 0 && ', '}<a href={`/category/${c.slug}/`}>{c.title}</a></>)}.</p>
+
+    <h2 id="grown-ups">For grown-ups</h2>
+    <h3>The camera</h3>
+    <p>The camera games look at the picture inside your browser to find where arms and bodies are. The video is never recorded, stored or sent anywhere, and the camera turns off as soon as the game is closed. If you would rather not use a camera, choose “Play with mouse or touch”.</p>
+    <h3>Playing safely</h3>
+    <ul>
+      <li>Clear some space and stand your child about 2 metres (6 feet) from the screen.</li>
+      <li>Each little-ones game takes about five minutes and ends on its own. We suggest 10 to 15 minutes in total, with a grown-up nearby.</li>
+    </ul>
+    <h3>No accounts, and saving</h3>
+    <p>Nobody signs up or logs in. Scores, unlocked levels and settings are saved in your browser on this device only, and you can wipe them by clearing this site’s data in your browser settings.</p>
+    <h3>Ads</h3>
+    <p>To keep the games free, some pages for ages 12 and up may show ads from Google. <strong>There are never ads on the games for little ones</strong>, and never inside a game while it is being played. Ads are not personalised. The <a href="/privacy/">privacy policy</a> explains the details.</p>
+
+    <h2>Who makes Pebblish</h2>
+    <p>Pebblish Games is made by <a href="https://pebblish.me">Pebblish</a>. The games are original, and the <a href="/credits/">credits</a> list every game and the open-source tools behind them.</p>
+
+    <h2>Contact</h2>
+    <p>Questions, ideas or a problem with a game? Get in touch through <Contact />.</p>
+  </article>
+</Base>

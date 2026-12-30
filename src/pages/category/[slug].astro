@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import GameTile from '../../components/GameTile.astro';
+import AdSlot from '../../components/AdSlot.astro';
 import { getLiveGames, activeCategories, type Game, type Category } from '../../lib/games';
 
 export async function getStaticPaths() {
@@ -21,6 +22,7 @@ const { cat, games } = Astro.props;
   <ul class="grid" role="list">
     {games.map((g, i) => <li><GameTile game={g} eager={i < 4} headingLevel="h2" /></li>)}
   </ul>
+  <AdSlot unit="category" audience={games.every((g) => g.ages.min >= 12) ? 'older' : games.some((g) => g.ages.min >= 12) ? 'mixed' : 'kids'} />
 </Base>
 
 <style>

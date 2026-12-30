@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import AdSlot from '../../components/AdSlot.astro';
 import Player from '../../components/Player.astro';
 import GestureArt from '../../components/GestureArt.astro';
 import GameRow from '../../components/GameRow.astro';
@@ -138,6 +139,8 @@ const jsonLd = {
       </div>
     </section>
   </div>
+
+  <AdSlot unit="game" audience={game.ages.min >= 12 ? 'older' : 'kids'} />
 
   <GameRow title="More games to play" icon="sparkle" games={more} moreHref={`/category/${cat.slug}/`} moreLabel={`All ${cat.short}`} />
 </Base>

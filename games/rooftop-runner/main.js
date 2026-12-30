@@ -1,20 +1,24 @@
 // Rooftop Runner (ages 12+). Brought in as written; changes: mixed English names for the runners and
-// levels, and the portal hookup at the end.
-import { connectPortal } from '../_shared/portal';
+// levels, three more levels (Harbour Morning, Festival Night, Sunrise Sprint), and the Pebblish kit (loading, how to
+// play, saved progress, pause, music and sound switches, results) at the end.
+import { createKit } from '../_shared/kit';
+import meta from './game.json';
 const $=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,TAU=Math.PI*2,pick=a=>a[Math.random()*a.length|0];
 const LEVELS=[
  {name:'Old Town',note:'Golden evening',len:600,v0:330,v1:440,sky:['#3b6fc4','#f2a65e','#ffd990'],far:'#b9708a',mid:'#8a4a70',orb:'#fff0a8',walls:['#c96f4a','#d99a5b','#b5583f','#e0b070'],gap:[80,190],night:false},
+ {name:'Harbour Morning',note:'Bright and breezy',len:720,v0:350,v1:460,sky:['#4f9be0','#9fd3ef','#fff1c9'],far:'#7aa3b8',mid:'#56798f',orb:'#fffbe0',walls:['#d9895a','#5f9aa8','#e3b46a','#b8664e'],gap:[90,205],night:false},
  {name:'Market Lights',note:'Dusk, wider lanes',len:850,v0:370,v1:490,sky:['#1c1d55','#6a3d86','#e8786a'],far:'#4a2f6b',mid:'#2f2152',orb:'#ffe2c0',walls:['#8d4a63','#6e5a8c','#a85e52','#4f6c8a'],gap:[100,230],night:true},
  {name:'Monsoon Night',note:'Rain, fast and slippery',len:1100,v0:410,v1:545,sky:['#070d24','#17294a','#3a5672'],far:'#132443',mid:'#0d1a33',orb:'#dbe8ff',walls:['#3f5470','#55406a','#38605c','#5f4650'],gap:[120,260],night:true,rain:true},
+ {name:'Festival Night',note:'Fast, with fireworks',len:1350,v0:430,v1:575,sky:['#0b0a2e','#3a1d63','#b14a7a'],far:'#2c1a52',mid:'#1c1238',orb:'#ffd9f0',walls:['#7a3f6b','#3f5c8a','#8a4a3a','#2f6a64'],gap:[125,270],night:true},
+ {name:'Sunrise Sprint',note:'The longest chase',len:1600,v0:450,v1:600,sky:['#2b3f8f','#e7837a','#ffd59a'],far:'#a0607e',mid:'#6d3a68',orb:'#fff4c2',walls:['#b5583f','#5f9aa8','#d99a5b','#6e5a8c'],gap:[130,275],night:false},
  {name:'Endless',note:'How far can you go?',len:Infinity,v0:350,v1:600,sky:['#1f4f9a','#e0698a','#ffc27a'],far:'#8e4f82',mid:'#5c3166',orb:'#fff0b8',walls:['#c96f4a','#6e5a8c','#38807a','#d99a5b'],gap:[90,240],night:true}];
 const WHO=[{name:'Max',top:'#1d9e8f',leg:'#f4ead2',hair:'#2a1c18',girl:false},{name:'Aisha',top:'#e8486a',leg:'#4b3a8c',hair:'#241610',girl:true}];
 const cv=$('c'),g=cv.getContext('2d');let VW,VH,DPR,S,W;const H=720;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR;cv.style.width=VW+'px';cv.style.height=VH+'px';S=Math.min(VH/H,VW/780);W=VW/S}
 addEventListener('resize',resize);resize();
 
-let L,li=0,wi=0,state='menu',paused=false,T=0,camX=0,camY=0,roofs=[],coins=[],items=[],fx=[],P,msg={t:0},shake=0,endT=0,score=0,got=0,best={},done={},muted=false,dist=0,gen;
-try{const s=JSON.parse(localStorage.getItem('rooftop')||'{}');best=s.best||{};done=s.done||{}}catch(e){}
-const save=()=>{try{localStorage.setItem('rooftop',JSON.stringify({best,done}))}catch(e){}};
+let L,li=0,wi=0,state='menu',paused=false,T=0,camX=0,camY=0,roofs=[],coins=[],items=[],fx=[],P,msg={t:0},shake=0,endT=0,score=0,got=0,musicOn=true,sfxOn=true,dist=0,gen;
+const ENDLESS=LEVELS.length-1,stars=n=>kit.mission(n)?.stars||0,best=n=>kit.mission(n)?.best||0;
 const say=(t,c='#fff6e4',d=1.2)=>msg={t:d,text:t,c};
 const speed=()=>{const k=L.len===Infinity?Math.min(1,dist/1500):dist/L.len;return L.v0+(L.v1-L.v0)*clamp(k,0,1)};
 
@@ -41,16 +45,16 @@ function extend(){while(gen.x<camX+W+900){const v=speed(),m=dist+(gen.x-camX)/40
 
 function reset(){L=LEVELS[li];roofs=[];coins=[];items=[];fx=[];camX=0;camY=0;dist=0;score=0;got=0;endT=0;gen={x:-200,y:540,final:false};addRoof(-200,540,1400,true);gen.x=1200;
   P={x:200,y:540,vy:0,ground:true,jumps:0,slide:0,hold:false,hearts:3,inv:0,mag:0,shield:false,dead:false,coy:0,buf:0,phase:0,climb:0,caught:false};extend()}
-function start(){audio();reset();state='run';paused=false;$('menu').style.display=$('end').style.display='none';$('hud').style.display='block';if(matchMedia('(pointer:coarse)').matches)$('touch').style.display='flex';say('Catch that kite!','#ffc53d',1.6)}
+function start(){audio();reset();state='run';paused=false;$('menu').style.display='none';$('hud').style.display='block';if(matchMedia('(pointer:coarse)').matches)$('touch').style.display='flex';say('Catch that kite!','#ffc53d',1.6)}
 
 /* ---------- sound ---------- */
 let ac,noise,rainG,beat=0,nextNote=0;
 function audio(){if(ac){ac.resume();return}const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const s=ac.createBufferSource(),f=ac.createBiquadFilter();s.buffer=noise;s.loop=true;f.type='highpass';f.frequency.value=2500;rainG=ac.createGain();rainG.gain.value=0;s.connect(f).connect(rainG).connect(ac.destination);s.start()}
-function tone(f,to,d,type='triangle',v=.1,when=0){if(!ac||muted)return;const t=ac.currentTime+when,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
-function music(){if(!ac||muted||state!=='run'||paused){nextNote=0;return}if(!nextNote)nextNote=ac.currentTime+.05;const step=30/(speed()*.3);
-  while(nextNote<ac.currentTime+.12){const w=nextNote-ac.currentTime,i=beat++%16;if([0,3,6,8,11,14].includes(i))tone(i%8?150:110,55,.14,'sine',.16,w);if(i%4===2)tone(320,200,.06,'square',.035,w);
-    const tune=[392,0,440,494,0,587,0,494,440,0,392,0,330,0,294,0];if(tune[i])tone(tune[i],tune[i],.13,'triangle',.035,w);nextNote+=step}}
+function tone(f,to,d,type='triangle',v=.1,when=0,mus=false){if(!ac||!(mus?musicOn:sfxOn))return;const t=ac.currentTime+when,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+function music(){if(!ac||!musicOn||state!=='run'||paused){nextNote=0;return}if(!nextNote)nextNote=ac.currentTime+.05;const step=30/(speed()*.3);
+  while(nextNote<ac.currentTime+.12){const w=nextNote-ac.currentTime,i=beat++%16;if([0,3,6,8,11,14].includes(i))tone(i%8?150:110,55,.14,'sine',.16,w,true);if(i%4===2)tone(320,200,.06,'square',.035,w,true);
+    const tune=[392,0,440,494,0,587,0,494,440,0,392,0,330,0,294,0];if(tune[i])tone(tune[i],tune[i],.13,'triangle',.035,w,true);nextNote+=step}}
 
 /* ---------- play ---------- */
 function jump(){if(state!=='run'||paused||P.dead||P.caught)return;P.hold=true;P.buf=.13}
@@ -59,9 +63,9 @@ function slide(){if(state!=='run'||paused||P.dead||P.caught)return;if(P.ground){
 function dust(x,y,n,c='#e8d9c0'){for(let i=0;i<n;i++)fx.push({x:x+rnd(-12,12),y:y+rnd(-4,2),vx:rnd(-130,40),vy:rnd(-110,-10),t:rnd(.25,.55),l:.55,r:rnd(3,8),c,g:200})}
 function hurt(why){if(P.inv>0)return;if(window.LOG)window.LOG.push([why,why==="fall"?null:window.HK,Math.round(P.x),Math.round(P.y),P.ground,P.slide>0,P.jumps,Math.round(P.vy),roofs.filter(r=>r.x+r.w>P.x-500&&r.x<P.x+300).map(r=>[Math.round(r.x-P.x),Math.round(r.w),Math.round(r.y),r.obs.map(o=>o.k+":"+Math.round(o.x-P.x))])]);if(P.shield&&why!=='fall'){P.shield=false;P.inv=1;say('Shield broke!','#7fe9ff');tone(500,200,.25);return}
   P.hearts--;P.inv=1.5;shake=1;tone(180,45,.35,'square',.16);if(P.hearts<=0){P.dead=true;endT=1.4;say(why==='fall'?'Down in the lane!':'Ouch!','#ff8f96',1.4)}else say(why==='fall'?'Missed the roof!':'Ouch!','#ff8f96',.9)}
-function finish(win){state='end';const id=L.name,m=Math.round(dist);let rec='';if(score>(best[id]||0)){best[id]=score;rec=' · New best!'}
-  if(win){const st=1+(P.hearts>=2?1:0)+(P.hearts>=3?1:0);done[id]=Math.max(st,done[id]||0);$('eTitle').textContent='🪁 Kite caught!  '+'★'.repeat(st)+'☆'.repeat(3-st)}else $('eTitle').textContent='The kite got away';
-  save();$('eSub').textContent=`${m} m · ${got} coins · score ${score}${rec}`;$('end').style.display='flex';$('hud').style.display='none';setTimeout(()=>$('again').focus(),50)}
+function finish(win){state='end';$('hud').style.display='none';const endless=li===ENDLESS,st=win?1+(P.hearts>=2?1:0)+(P.hearts>=3?1:0):endless?(dist>=1500?3:dist>=900?2:dist>=400?1:0):0,next=win&&li+1<ENDLESS?li+1:-1;
+  kit.results({win:win||endless,mission:L.name,title:win?'🪁 Kite caught!':endless?`${Math.round(dist)} m run`:'The kite got away',score,stars:st,facts:[`${Math.round(dist)} m`,`${got} coins`,`${P.hearts} ❤️ left`],
+    again:start,menu:toMenu,next:next<0?undefined:()=>{li=next;start()}})}
 function update(dt){T+=dt;msg.t-=dt;shake=Math.max(0,shake-dt*2.5);
   for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.t-=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.t<=0)fx.splice(i,1)}
   if(state==='menu'){camX+=60*dt;extend();return}
@@ -148,29 +152,35 @@ function draw(){const l=L;g.setTransform(DPR,0,0,DPR,0,0);const sky=g.createLine
   if(l.rain){g.strokeStyle='rgba(190,215,255,.4)';g.lineWidth=1.3;g.beginPath();for(let i=0;i<170;i++){const x=(i*91.7-T*260+i*i*3.1)%(VW+100),y=(i*53.3+T*900)%(VH+60)-30,xx=x<0?x+VW+100:x;g.moveTo(xx,y);g.lineTo(xx-6,y+22)}g.stroke();if(Math.sin(T*.7)>.995){g.fillStyle='rgba(220,235,255,.35)';g.fillRect(0,0,VW,VH)}}}
 function kiteSmall(x,y,c,i){g.save();g.translate(x,y+Math.sin(T+i*2)*14);g.rotate(Math.sin(T*1.3+i)*.3);g.fillStyle=c;g.globalAlpha=.8;g.beginPath();g.moveTo(0,-11);g.lineTo(9,0);g.lineTo(0,9);g.lineTo(-9,0);g.fill();g.restore()}
 function hud(){if(state!=='run')return;$('hearts').textContent='❤️'.repeat(P.hearts)+'🖤'.repeat(3-P.hearts);$('score').innerHTML=`🪙 ${got}<small>score ${score}</small>`;
-  const d=$('dist');d.firstChild.textContent=L.len===Infinity?`${Math.round(dist)} m · best ${best[L.name]||0}`:`${Math.max(0,Math.ceil(L.len-dist))} m to the kite`;$('track').style.display=L.len===Infinity?'none':'';$('track').firstChild.style.width=clamp(dist/L.len,0,1)*100+'%';
-  const s=$('say');s.textContent=paused?'PAUSED':msg.text||'';s.style.opacity=paused?1:clamp(msg.t*3,0,1);s.style.color=msg.c||'#fff'}
+  const d=$('dist');d.firstChild.textContent=L.len===Infinity?`${Math.round(dist)} m · best ${best(L.name)}`:`${Math.max(0,Math.ceil(L.len-dist))} m to the kite`;$('track').style.display=L.len===Infinity?'none':'';$('track').firstChild.style.width=clamp(dist/L.len,0,1)*100+'%';
+  const s=$('say');s.textContent=msg.text||'';s.style.opacity=clamp(msg.t*3,0,1);s.style.color=msg.c||'#fff'}
 
 /* ---------- menu and input ---------- */
-function choices(){const a=$('levels');a.innerHTML='';LEVELS.forEach((l,i)=>{const locked=i>0&&i<3&&!done[LEVELS[i-1].name],b=document.createElement('button');b.className=i===li?'on':'';b.disabled=locked;b.textContent=l.name;const s=document.createElement('small');
-    s.textContent=locked?'🔒 Catch the one before':l.len===Infinity?(best[l.name]?`Best ${best[l.name]}`:l.note):done[l.name]?'★'.repeat(done[l.name])+'☆'.repeat(3-done[l.name]):l.note;b.append(s);b.onclick=()=>{li=i;reset();choices()};a.append(b)});
+function choices(){const a=$('levels');a.innerHTML='';LEVELS.forEach((l,i)=>{const locked=i>0&&i<ENDLESS&&!kit.done(LEVELS[i-1].name),b=document.createElement('button');b.className=i===li?'on':'';b.disabled=locked;b.textContent=l.name;const s=document.createElement('small');
+    s.textContent=locked?'🔒 Catch the one before':l.len===Infinity?(best(l.name)?`Best ${best(l.name)}`:l.note):stars(l.name)?'★'.repeat(stars(l.name))+'☆'.repeat(3-stars(l.name)):l.note;b.append(s);b.onclick=()=>{li=i;reset();choices()};a.append(b)});
   const w=$('who');w.innerHTML='';WHO.forEach((c,i)=>{const b=document.createElement('button');b.className=i===wi?'on':'';b.textContent=c.name;b.onclick=()=>{wi=i;choices()};w.append(b)})}
-function toMenu(){state='menu';$('hud').style.display=$('end').style.display='none';$('menu').style.display='flex';reset();choices()}
-$('go').onclick=$('again').onclick=start;$('back').onclick=toMenu;
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='m'){muted=!muted;return}if(k==='escape'&&state!=='menu'){toMenu();return}if(k==='p'&&state==='run'){paused=!paused;return}if(state!=='run')return;
+function toMenu(){state='menu';paused=false;$('hud').style.display='none';$('menu').style.display='flex';reset();choices();$('go').focus()}
+$('go').onclick=()=>kit.play(start);
+// Esc and P (pause) and M (mute) are the kit's; Esc on the end screen goes back to the menu
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(state!=='run')return;
   if(k===' '||k==='arrowup'||k==='w'){e.preventDefault();if(!e.repeat)jump()}if(k==='arrowdown'||k==='s'){e.preventDefault();if(!e.repeat)slide()}});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k===' '||k==='arrowup'||k==='w')release()});
 const touches={};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();const s=e.clientX<VW/2&&e.pointerType!=='mouse';touches[e.pointerId]={y:e.clientY,s};s?slide():jump()});
 cv.addEventListener('pointermove',e=>{const t=touches[e.pointerId];if(t&&!t.s&&e.clientY-t.y>45){t.s=true;slide()}});
 for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{const t=touches[e.pointerId];if(t&&!t.s)release();delete touches[e.pointerId]});
-addEventListener('blur',()=>{if(state==='run')paused=true});addEventListener('focus',()=>paused=false);
 
-reset();choices();
+reset();
 let last=performance.now(),acc=0;const DT=1/60;
-function loop(now){acc+=Math.min(.1,(now-last)/1000);last=now;if(!window.HOLD){while(acc>=DT){if(!paused)update(DT);acc-=DT}draw();hud();music();if(rainG)rainG.gain.value=L.rain&&state==='run'&&!paused&&!muted?.05:0}else acc=0;requestAnimationFrame(loop)}
+function loop(now){acc+=Math.min(.1,(now-last)/1000);last=now;if(!window.HOLD){while(acc>=DT){if(!paused)update(DT);acc-=DT}draw();hud();music();if(rainG)rainG.gain.value=L.rain&&state==='run'&&!paused&&sfxOn?.05:0}else acc=0;requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.__rr={step(n){for(let i=0;i<n;i++)update(DT)},draw(){draw();hud()},jump,slide,release,unlock(){for(const l of LEVELS)done[l.name]=1;choices()},choose(i){li=i;reset();choices()},get s(){return{state,P,roofs,coins,dist,score,got,v:speed(),len:L.len}}};
+window.__rr={step(n){for(let i=0;i<n;i++)update(DT)},draw(){draw();hud()},jump,slide,release,unlock(){for(const l of LEVELS.slice(0,ENDLESS))kit.record(l.name,true,1);choices()},choose(i){li=i;reset();choices()},get s(){return{state,P,roofs,coins,dist,score,got,v:speed(),len:L.len}}};
 
-/* ---------- portal: its mute button; Esc closes the game from the start menu ---------- */
-connectPortal((m) => { muted = m; }, () => state === 'menu');
+/* ---------- the Pebblish kit ---------- */
+var kit=createKit(meta,{
+  missions:LEVELS.slice(0,ENDLESS).map(l=>({id:l.name,name:l.name})),
+  isPlaying:()=>state==='run',canExit:()=>state==='menu',
+  onPause:p=>{paused=p},onRestart:start,onQuit:toMenu,
+  onAudio:a=>{musicOn=a.music;sfxOn=a.sfx},
+  legacy(){const o=JSON.parse(localStorage.getItem('rooftop')||'null');if(!o)return;const m={};for(const l of LEVELS)if(o.done?.[l.name]||o.best?.[l.name])m[l.name]={stars:o.done?.[l.name]||0,best:o.best?.[l.name]||0};return{missions:m}}});
+choices();kit.ready();

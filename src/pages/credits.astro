@@ -1,0 +1,37 @@
+---
+// Built from each game's game.json "credits", so a new game is listed here automatically.
+import Base from '../layouts/Base.astro';
+import { getLiveGames } from '../lib/games';
+const games = (await getLiveGames()).sort((a, b) => a.title.localeCompare(b.title));
+const tools = [
+  { name: 'Astro', what: 'builds this website', url: 'https://astro.build', licence: 'MIT' },
+  { name: 'three.js', what: '3D games', url: 'https://threejs.org', licence: 'MIT' },
+  { name: 'Phaser', what: 'the little-ones games', url: 'https://phaser.io', licence: 'MIT' },
+  { name: 'MediaPipe', what: 'finds arms and bodies in the camera picture, on your device', url: 'https://ai.google.dev/edge/mediapipe', licence: 'Apache 2.0' },
+  { name: 'Nunito', what: 'the font, by Vernon Adams', url: 'https://fonts.google.com/specimen/Nunito', licence: 'SIL Open Font License 1.1' },
+];
+const link = (s: string) => /^https?:\/\//.test(s);
+---
+<Base title="Credits" description="Credits for Pebblish Games: who made each game, its art and sound, and the open-source tools the site is built with.">
+  <article class="prose">
+    <h1>Credits</h1>
+    <p class="lede">Who made each game, and the open-source tools behind the site. Thank you to everyone listed here.</p>
+
+    <h2>Games</h2>
+    {games.map((g) => (
+      <section>
+        <h3><a href={`/games/${g.slug}/`}>{g.title}</a></h3>
+        <ul>
+          {g.credits.map((c) => (
+            <li><strong>{c.what}:</strong> {c.who}. {link(c.source) ? <a href={c.source}>{new URL(c.source).host}</a> : c.source}. <em>{c.licence}</em></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <h2>Open-source tools</h2>
+    <ul>
+      {tools.map((t) => <li><a href={t.url}>{t.name}</a>, {t.what}. <em>{t.licence}</em></li>)}
+    </ul>
+  </article>
+</Base>

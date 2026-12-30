@@ -1,0 +1,26 @@
+---
+// One Google AdSense unit. Shows nothing until src/data/site.json has the publisher id
+// ("ca-pub-…") and this slot's id. It never shows for little ones: pages whose games are not all
+// for ages 12 and up pass audience "kids" or "mixed" and get no ad. Ads are always requested as
+// non-personalised, because the youngest players on 12+ pages are still under 13.
+// Place it away from game controls (AdSense does not allow ads that invite accidental clicks).
+import site from '../data/site.json';
+// (the prop is "unit", not "slot": slot is reserved in Astro and would drop the component)
+interface Props { unit: keyof typeof site.adSlots; audience: 'older' | 'mixed' | 'kids' }
+const { unit, audience } = Astro.props;
+const client = site.adsenseClient, id = site.adSlots[unit];
+const on = Boolean(client && id) && audience === 'older';
+---
+{on && (
+  <aside class="ad" aria-label="Advertisement">
+    <p class="label">Advertisement</p>
+    <ins class="adsbygoogle" style="display:block" data-ad-client={client} data-ad-slot={id} data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script is:inline async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}`} crossorigin="anonymous"></script>
+    <script is:inline>(window.adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1; window.adsbygoogle.push({});</script>
+  </aside>
+)}
+
+<style>
+  .ad { margin-block-start: var(--s-7); padding: var(--s-3); border-radius: var(--r-lg); background: var(--c-surface); min-block-size: 120px; }
+  .label { margin-block-end: var(--s-2); font-size: var(--fs-xs); font-weight: var(--fw-bold); letter-spacing: .06em; text-transform: uppercase; color: var(--c-ink-2); }
+</style>

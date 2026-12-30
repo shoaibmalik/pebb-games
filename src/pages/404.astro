@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import { getLiveGames, activeCategories } from '../lib/games';
+const cats = activeCategories(await getLiveGames());
+---
+<Base title="Page not found" description="This page could not be found on Pebblish Games.">
+  <meta slot="head" name="robots" content="noindex" />
+  <article class="prose">
+    <h1>Page not found</h1>
+    <p class="lede">We could not find that page. It may have moved, or the link may have a typo.</p>
+    <p><a class="btn btn-primary" href="/">Go to all games</a></p>
+    <h2>Or pick a group</h2>
+    <ul>{cats.map((c) => <li><a href={`/category/${c.slug}/`}>{c.title}</a></li>)}</ul>
+  </article>
+</Base>

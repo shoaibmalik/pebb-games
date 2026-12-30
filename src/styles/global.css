@@ -66,6 +66,22 @@ button, input { font: inherit; color: inherit; }
   a { color: var(--c-brand-ink); font-weight: var(--fw-bold); font-size: var(--fs-sm); text-underline-offset: 3px; }
 }
 
+/* Text pages: About, Privacy, Credits */
+.prose {
+  max-inline-size: 70ch; padding: var(--s-6) var(--s-5); border-radius: var(--r-xl); background: var(--c-surface);
+  h1 { font-size: var(--fs-2xl); }
+  h2 { font-size: var(--fs-lg); margin-block: var(--s-6) var(--s-2); scroll-margin-top: calc(var(--topbar-h) + var(--s-4)); }
+  h3 { font-size: var(--fs-md); margin-block: var(--s-4) var(--s-1); }
+  p, ul, ol, dl { margin-block: 0 var(--s-3); }
+  ul, ol { padding-inline-start: 1.25em; }
+  li + li { margin-block-start: var(--s-1); }
+  a:not(.btn) { color: var(--c-brand-ink); text-underline-offset: 3px; font-weight: var(--fw-bold); }
+  .lede { font-size: var(--fs-lg); color: var(--c-ink-2); margin-block-start: var(--s-2); }
+  .meta { font-size: var(--fs-sm); color: var(--c-ink-2); }
+  code { font-size: .9em; padding: 1px 5px; border-radius: 6px; background: var(--c-surface-2); }
+}
+@media (max-width: 30rem) { .prose { padding: var(--s-5) var(--s-4); } }
+
 @media (forced-colors: active) {
   .btn, .chip { border: 1px solid CanvasText; }
 }

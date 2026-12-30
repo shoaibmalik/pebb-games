@@ -1,0 +1,7 @@
+---
+// How to reach Pebblish: the email in src/data/site.json, or the parent site until one is set.
+import site from '../data/site.json';
+---
+{site.contactEmail
+  ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
+  : <a href={site.parentSite}>{new URL(site.parentSite).host}</a>}
