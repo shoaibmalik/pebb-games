@@ -15,7 +15,7 @@ const portal = !game.standalone;
   <div class="stage" data-stage>
     <div class="cover" data-cover>
       <div data-step="start" class="step">
-        <Box game={game} go={false} />
+        <Box game={game} go={false} eager />
         <button class="btn red" type="button" data-action="play">Play ▸</button>
         <p class="note" data-desktop-note hidden>This one needs a keyboard and mouse. Open it on a computer.</p>
         {game.camera && <p class="note">Your browser will ask for the camera. The picture stays on this device.</p>}

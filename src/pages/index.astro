@@ -25,7 +25,7 @@ const picks = games.filter((g) => g.phone && !g.camera);
       </div>
       <div class="today">
         <small>Today’s box</small>
-        <a id="today" href={`/games/${picks[0].slug}/`}><Box game={picks[0]} /></a>
+        <a id="today" href={`/games/${picks[0].slug}/`}><Box game={picks[0]} eager /></a>
       </div>
     </section>
 
@@ -50,7 +50,7 @@ const picks = games.filter((g) => g.phone && !g.camera);
       <button class="btn must" id="reset" type="button">Show all games</button>
     </div>
   </main>
-  <template id="picks">{picks.map((g) => <a href={`/games/${g.slug}/`}><Box game={g} /></a>)}</template>
+  <template id="picks">{picks.map((g) => <a href={`/games/${g.slug}/`}><Box game={g} eager /></a>)}</template>
 </Base>
 
 <script>

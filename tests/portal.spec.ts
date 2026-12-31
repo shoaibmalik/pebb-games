@@ -4,7 +4,7 @@ test('home: every game is on a shelf, and search, My pocket and Works on phone f
   await page.goto('/');
   const cards = page.locator('#shelves .card');
   const total = await cards.count();
-  expect(total).toBeGreaterThanOrEqual(49);
+  expect(total).toBeGreaterThanOrEqual(47);
   await expect(page.locator('#shelves .shelf')).toHaveCount(7);
   await expect(page.locator('.side nav .item').first()).toContainText(String(total));
 

@@ -12,7 +12,8 @@
     "check": "astro check",
     "test": "playwright test",
     "thumbs": "node scripts/build-thumbs.mjs",
-    "new-game": "node scripts/new-game.mjs"
+    "new-game": "node scripts/new-game.mjs",
+    "capture-thumbs": "node scripts/capture-thumbs.mjs"
   },
   "engines": {
     "node": ">=22"

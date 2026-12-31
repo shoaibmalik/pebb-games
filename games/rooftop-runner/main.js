@@ -119,7 +119,8 @@ function limb(x,y,a,b,l1,l2,w,c){const kx=x+Math.sin(a)*l1,ky=y+Math.cos(a)*l1,f
 function runner(){const c=WHO[wi],x=P.x,y=P.y;g.save();g.translate(x,y);if(P.inv>0&&!P.dead&&Math.sin(T*34)>.2)g.globalAlpha=.35;if(P.dead)g.rotate(-1.2);
   const sl=P.slide>0&&P.ground,air=!P.ground,p=P.phase,skin='#c98a62';
   if(P.ground){g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(0,1,26,5,0,0,TAU);g.fill()}
-  if(sl){g.translate(0,-12);limb(-4,0,1.45,.1,22,22,10,c.leg);limb(2,2,1.2,.9,22,22,10,c.leg);g.strokeStyle=c.top;g.lineWidth=20;g.lineCap='round';g.beginPath();g.moveTo(-4,0);g.lineTo(-30,-10);g.stroke();limb(-22,-8,-1.9,-.5,16,15,7,skin);head(-44,-18,c)}
+  // slide: body flipped so the head leads, facing the way they run (the head itself is not mirrored)
+  if(sl){g.translate(0,-12);g.save();g.scale(-1,1);limb(-4,0,1.45,.1,22,22,10,c.leg);limb(2,2,1.2,.9,22,22,10,c.leg);g.strokeStyle=c.top;g.lineWidth=20;g.lineCap='round';g.beginPath();g.moveTo(-4,0);g.lineTo(-30,-10);g.stroke();limb(-22,-8,-1.9,-.5,16,15,7,skin);g.restore();head(44,-18,c)}
   else{const hipY=-40+(air?0:Math.abs(Math.cos(p))*-4),lean=.2;
     const legs=air?(P.vy<0?[[.9,-1.6],[-.3,-1.1]]:[[.55,-.5],[-.45,-.7]]):[0,1].map(i=>{const q=p+i*Math.PI;return[Math.sin(q)*.95,-.25-Math.max(0,Math.cos(q))*1.45]});
     const arm=i=>air?-2.2+i*.6:Math.sin(p+i*Math.PI+Math.PI)*1.05;

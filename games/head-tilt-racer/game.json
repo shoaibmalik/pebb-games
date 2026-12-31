@@ -3,7 +3,7 @@
   "slug": "head-tilt-racer",
   "description": "Tilt your head to change lanes. Face the camera and tilt gently toward a shoulder, then straighten up.",
   "category": "camera",
-  "no": 38,
+  "no": 36,
   "line": "Tilt your head to change lanes.",
   "how": "Face the camera and tilt gently toward a shoulder, then straighten up.",
   "keys": [

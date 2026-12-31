@@ -1,18 +1,21 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import type { ImageMetadata } from 'astro';
 import categories from '../data/categories.json';
 
 /** standalone: games/<slug>/game.html, one self-contained file served as supplied (see scripts/static-games.mjs).
     Otherwise the game is built from games/<slug>/index.html and uses the shared code (shell or kit). */
-export type Game = CollectionEntry<'games'>['data'] & { standalone: boolean; camera: boolean };
+/** thumb: games/<slug>/thumb.webp, a 4:3 screenshot (960x720); without one the box shows its drawn label */
+export type Game = CollectionEntry<'games'>['data'] & { standalone: boolean; camera: boolean; thumb?: ImageMetadata };
 export type Shelf = (typeof categories)[number];
 
+const thumbs = import.meta.glob<{ default: ImageMetadata }>('/games/*/thumb.webp', { eager: true });
 const standalone = new Set(Object.keys(import.meta.glob('/games/*/game.html')).map((p) => p.split('/')[2]));
 
 /** Every game with status "live", in shelf order (their numbers on the boxes). */
 export async function getLiveGames(): Promise<Game[]> {
   const entries = await getCollection('games', ({ data }) => data.status === 'live');
   const games = entries
-    .map(({ data }) => ({ ...data, standalone: standalone.has(data.slug), camera: data.controls.includes('camera') }))
+    .map(({ data }) => ({ ...data, standalone: standalone.has(data.slug), camera: data.controls.includes('camera'), thumb: thumbs[`/games/${data.slug}/thumb.webp`]?.default }))
     .sort((a, b) => a.no - b.no);
   const seen = new Map<number, string>();
   for (const g of games) {

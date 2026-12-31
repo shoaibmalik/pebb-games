@@ -100,6 +100,9 @@ Most new games arrive as one self-contained HTML file:
    links at this site's own copies, and stops the build if the game still loads anything from
    another server.
 4. `npx playwright test tests/standalone.spec.ts` checks that it loads with no errors.
+5. `npm run capture-thumbs <slug>` screenshots it into `games/<slug>/thumb.webp` (960x720) for its box.
+   Check the picture; if it shows a menu or an empty screen, add steps for that game in the script's
+   `plan` and run it again. Without a thumbnail the box shows its drawn `art` label instead.
 
 Games built on the shared code (`games/<slug>/index.html` + `main.ts`, the shell or the kit) are
 scaffolded with `npm run new-game <slug>`. Home, shelves, game pages, credits and the sitemap are
