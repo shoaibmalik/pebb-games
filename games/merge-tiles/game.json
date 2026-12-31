@@ -3,7 +3,7 @@
   "slug": "merge-tiles",
   "description": "Slide, merge, reach 2048. Equal tiles merge when they meet.",
   "category": "puzzle",
-  "no": 28,
+  "no": 27,
   "line": "Slide, merge, reach 2048.",
   "how": "Equal tiles merge when they meet.",
   "keys": [

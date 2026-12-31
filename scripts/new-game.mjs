@@ -4,7 +4,7 @@ import { cp, readFile, writeFile, access } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const slug = process.argv[2];
 if (!slug || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
-  console.error('Usage: npm run new-game <slug>   (lowercase letters, numbers and dashes, e.g. magic-paint)');
+  console.error('Usage: npm run new-game <slug>   (lowercase letters, numbers and dashes, e.g. my-game)');
   process.exit(1);
 }
 const root = fileURLToPath(new URL('..', import.meta.url));

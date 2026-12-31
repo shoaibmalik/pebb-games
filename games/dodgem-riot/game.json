@@ -1,0 +1,74 @@
+{
+  "title": "Dodgem Riot",
+  "slug": "dodgem-riot",
+  "description": "Closing time at the funfair and the dodgems have broken loose. Grab fireworks and custard pies, and be the last one smiling.",
+  "category": "action",
+  "no": 45,
+  "line": "Loose dodgems, fireworks and custard pies. Last one smiling.",
+  "how": "Each ticket has one goal, shown top left. Drive through glowing boxes to pick up a rocket, pie, oil, shield or turbo. Knocked out? You are back in a moment.",
+  "keys": [
+    [
+      "↑ ↓ / W S",
+      "Drive, brake and reverse"
+    ],
+    [
+      "← → / A D",
+      "Steer"
+    ],
+    [
+      "Space or J",
+      "Fire, use item"
+    ],
+    [
+      "R",
+      "Restart round"
+    ],
+    [
+      "P or Esc",
+      "Pause"
+    ],
+    [
+      "M",
+      "Sound"
+    ]
+  ],
+  "art": [
+    "car",
+    "checks",
+    "pink"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "touch"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-31",
+  "colour": "#e56b8c",
+  "howToPlay": [
+    "Each ticket has one goal, shown top left.",
+    "Drive through glowing boxes to pick up a rocket, pie, oil, shield or turbo.",
+    "Knocked out? You are back in a moment."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}

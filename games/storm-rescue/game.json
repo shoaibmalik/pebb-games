@@ -3,7 +3,7 @@
   "slug": "storm-rescue",
   "description": "The valley has flooded. Winch people out. Hover over the stranded, lower the cable and bring them home before fuel runs out.",
   "category": "missions",
-  "no": 16,
+  "no": 15,
   "line": "The valley has flooded. Winch people out.",
   "how": "Hover over the stranded, lower the cable and bring them home before fuel runs out.",
   "keys": [

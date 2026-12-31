@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Dodgem Riot</title>
+<style>
+:root{--night:#1b1035;--pink:#ff4f8b;--mint:#4ff0c0;--bulb:#ffd66b;--paper:#fff6e9}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--night);color:var(--paper);font-family:"Trebuchet MS",ui-rounded,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%}
+h1{font-size:clamp(46px,12vmin,110px);line-height:.92;font-weight:900;text-transform:uppercase;color:var(--bulb);text-shadow:0 0 18px #ff4f8baa,5px 5px 0 var(--pink)}
+h2{font-size:clamp(24px,5vmin,40px);color:var(--bulb);text-transform:uppercase}
+p{max-width:520px;line-height:1.45}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;overflow:auto;padding:18px;text-align:center;z-index:10;background:#1b1035e0}
+.screen.on{display:flex}.screen>*{flex-shrink:0}.screen>:first-child{margin-top:auto}.screen>:last-child{margin-bottom:auto}
+#menu{background:#1b103599}
+button{font:inherit;font-weight:900;font-size:17px;color:var(--night);background:var(--paper);border:0;border-radius:8px;padding:11px 22px;cursor:pointer;box-shadow:0 5px 0 #8c7fb8}
+button.main{background:var(--pink);color:#fff;box-shadow:0 5px 0 #9c1f50}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:4px solid var(--mint);outline-offset:3px}
+button:active{translate:0 3px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+/* tickets */
+#grid{display:grid;grid-template-columns:repeat(4,minmax(0,160px));gap:12px}
+@media(max-width:680px){#grid{grid-template-columns:repeat(2,minmax(0,160px))}}
+#grid button{background:var(--bulb);border:2px dashed var(--night);outline-offset:0;box-shadow:0 0 0 4px var(--bulb);border-radius:4px;display:flex;flex-direction:column;gap:3px;font-size:13px;padding:8px}
+#grid b{font-size:24px}
+table{border-collapse:collapse;text-align:left}td{padding:6px 14px;border-bottom:1px dashed #ffffff44;font-size:15px}
+#hud{position:fixed;inset:0;display:none;pointer-events:none;z-index:5;font-weight:900}
+#hud.on{display:block}
+.chip{position:absolute;background:#1b1035cc;border:2px solid var(--bulb);border-radius:10px;padding:6px 12px;font-size:clamp(12px,2.4vmin,18px)}
+#goal{left:10px;top:10px}#clock{left:50%;top:10px;translate:-50%}
+#kit{left:50%;bottom:12px;translate:-50%;min-width:170px;text-align:center}
+#hp{display:block;height:9px;background:#ffffff33;border-radius:9px;margin-top:5px;overflow:hidden}#hp i{display:block;height:100%;background:var(--mint)}
+#map{position:absolute;right:10px;top:58px;width:clamp(84px,18vmin,150px);aspect-ratio:1;border:2px solid var(--bulb);border-radius:10px;background:#1b1035bb}
+#bPause{position:absolute;right:10px;top:10px;pointer-events:auto;font-size:14px;padding:6px 14px}
+#msg{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:clamp(18px,4.6vmin,36px);text-shadow:0 0 12px var(--pink),2px 2px 0 var(--night);padding:0 12px}
+.pad{position:fixed;width:74px;height:74px;border-radius:50%;padding:0;z-index:6;display:none;touch-action:none;background:#fff6e9cc;bottom:max(10px,env(safe-area-inset-bottom));font-size:24px}
+#bL{left:12px}#bR{left:98px}#bF{right:12px;background:#ff4f8bdd;color:#fff;width:88px;height:88px;font-size:17px}#bB{right:112px;font-size:14px}
+.touch #hud.on~.pad{display:block}
+.touch #kit{bottom:auto;top:52px;left:10px;translate:none}
+.touch #msg{top:34%}
+#fail{position:fixed;inset:auto 0 0;text-align:center;padding:10px;z-index:30;display:none}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Arena"></canvas>
+<section class="screen on" id="menu">
+  <h1>Dodgem<br>Riot</h1>
+  <p>Closing time at the funfair, and the dodgems have broken loose. Grab fireworks and custard pies, and be the last one smiling.</p>
+  <div class="row"><button class="main" data-go="rounds">Play</button><button data-go="help">How to play</button><button class="btnMute"></button></div>
+</section>
+<section class="screen" id="rounds"><h2>Pick a ticket</h2><p>Win a round to unlock the next.</p><div id="grid"></div><button data-go="menu">Back</button></section>
+<section class="screen" id="help">
+  <h2>How to play</h2>
+  <p>Each ticket has one goal, shown at the top left. Drive through glowing boxes to pick up a weapon. With an empty hand you fire weak corks. Turbo rams hurt. If you are knocked out you come back after a moment.</p>
+  <table>
+    <tr><td>↑ or W</td><td>Drive</td></tr><tr><td>↓ or S</td><td>Brake and reverse</td></tr><tr><td>← → or A D</td><td>Steer</td></tr>
+    <tr><td>Space or J</td><td>Fire / use item</td></tr><tr><td>R</td><td>Restart round</td></tr><tr><td>P or Esc</td><td>Pause</td></tr><tr><td>M</td><td>Sound on or off</td></tr>
+  </table>
+  <p><b>Items:</b> Rocket (big hit), Pie (hit and slow), Oil (drop it behind), Shield, Turbo. On a phone the kart drives by itself: steer, fire, and hold Back to reverse.</p>
+  <button class="main" data-go="menu">Got it</button>
+</section>
+<section class="screen" id="pause"><h2>Paused</h2><button class="main" id="bResume">Resume</button><button id="bRetry">Restart round</button><button id="bLeave">Tickets</button><button class="btnMute"></button></section>
+<section class="screen" id="result"><h2 id="rTitle"></h2><p id="rText"></p><div class="row" id="rRow"></div></section>
+<section class="screen" id="final"><h2>Funfair champion</h2><table id="fTable"></table><div class="row"><button class="main" data-go="rounds">Play again</button><button data-go="menu">Menu</button></div></section>
+
+<div id="hud"><div class="chip" id="goal"></div><div class="chip" id="clock"></div><button id="bPause">Pause</button><canvas id="map" width="150" height="150"></canvas><div id="msg" aria-live="polite"></div><div class="chip" id="kit"><span id="item"></span><span id="hp"><i></i></span></div></div>
+<button class="pad" id="bL" aria-label="Steer left">◀</button><button class="pad" id="bR" aria-label="Steer right">▶</button><button class="pad" id="bB">BACK</button><button class="pad" id="bF">FIRE</button>
+<p id="fail">The 3D engine did not load. Check your connection and reload.</p>
+<script>setTimeout(()=>{ if(!window.gameReady) document.getElementById('fail').style.display='block'; },9000);</script>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const DT = 1/60, HALF = 42, KR = 1.5;
+const COLORS = [0x4ff0c0,0xff4f8b,0xffd66b,0x5aa9ff,0xc77dff,0xff8a3d];
+const NAMES = ['You','Rosie','Diego','Mei','Kofi','Lars'];
+const LABEL = {rocket:'Rocket',pie:'Custard pie',oil:'Oil can',shield:'Shield',turbo:'Turbo'};
+
+/* ---------- arenas and rounds ---------- */
+const ARENAS = [
+  {name:'The Big Top', floor:['#3a2470','#2d1a5c'], posts:[[-16,-16,3.2],[16,16,3.2],[-16,16,3.2],[16,-16,3.2]], walls:[]},
+  {name:'Carousel Court', floor:['#155e63','#0f4a52'], posts:[[0,0,8]], walls:[[-26,0,2,9],[26,0,2,9]]},
+  {name:'Mirror Lane', floor:['#6b2150','#551841'], posts:[[0,-24,3],[0,24,3]], walls:[[-15,0,2,13],[15,0,2,13],[0,0,6,2]]},
+  {name:'Coconut Alley', floor:['#4d3a17','#3b2c10'], posts:[[-20,0,4],[20,0,4],[0,0,2.5]], walls:[[0,-18,14,2],[0,18,14,2]]}
+];
+const ROUNDS = [
+  {name:'First Bump', arena:0, bots:2, mode:'ko', need:2, time:150, skill:.3},
+  {name:'Ticket Grab', arena:1, bots:3, mode:'tickets', need:18, time:80, skill:.35},
+  {name:'Pie Fight', arena:2, bots:3, mode:'ko', need:4, time:150, skill:.45},
+  {name:'Last Lap', arena:0, bots:4, mode:'survive', need:3, time:75, skill:.5},
+  {name:'Carousel Chaos', arena:1, bots:4, mode:'ko', need:5, time:160, skill:.6},
+  {name:'Crown Jewel', arena:3, bots:4, mode:'crown', need:35, time:150, skill:.65},
+  {name:'Golden Rush', arena:2, bots:5, mode:'tickets', need:28, time:100, skill:.75},
+  {name:'Grand Finale', arena:3, bots:5, mode:'top', need:5, time:150, skill:.85}
+];
+const goalText = R => ({ko:`Knock out ${R.need} karts`, tickets:`Grab ${R.need} golden tickets`, survive:`Last ${R.time} seconds with ${R.need} lives`, crown:`Hold the crown for ${R.need} seconds`, top:`Finish on top with at least ${R.need} knockouts`})[R.mode];
+
+/* ---------- simulation ---------- */
+const rnd = S => (S.seed = (S.seed*16807) % 2147483647) / 2147483647;
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+function newState(i, seed) {
+  const R = ROUNDS[i], A = ARENAS[R.arena];
+  const S = {i, seed:seed || 1234+i*77, t:0, left:R.time, karts:[], shots:[], oils:[], boxes:[], tickets:[], crown:R.mode === 'crown' ? {x:0, z:R.arena === 1 ? 14 : 8, who:-1} : null, won:false, lost:false, ev:[]};
+  for (let k=0;k<=R.bots;k++) {
+    const a = k/(R.bots+1)*Math.PI*2 + .4, x = Math.sin(a)*32, z = Math.cos(a)*32;
+    S.karts.push({k, x, z, h:a+Math.PI, v:0, hp:100, item:null, cool:0, shield:0, turbo:0, slow:0, spin:0, out:0, safe:2, ko:0, deaths:0, held:0, tickets:0, ai:{err:0, wait:0, back:0, stuck:0}});
+  }
+  for (const [x,z] of [[-30,-30],[30,30],[-30,30],[30,-30],[0,-33],[0,33],[-33,0],[33,0]]) S.boxes.push({x, z, wait:0});
+  if (R.mode === 'tickets') for (let n=0;n<5;n++) S.tickets.push(spot(S));
+  return S;
+}
+const solid = (A, x, z, r) => Math.abs(x) > HALF-r || Math.abs(z) > HALF-r || A.posts.some(([px,pz,pr]) => Math.hypot(x-px,z-pz) < pr+r) || A.walls.some(([wx,wz,hw,hd]) => Math.abs(x-wx) < hw+r && Math.abs(z-wz) < hd+r);
+function spot(S) { const A = ARENAS[ROUNDS[S.i].arena]; for (let n=0;n<50;n++) { const x = (rnd(S)-.5)*68, z = (rnd(S)-.5)*68; if (!solid(A,x,z,3)) return {x,z}; } return {x:0,z:30}; }
+function hurt(S, K, dmg, by) {
+  if (K.out > 0 || K.safe > 0) return;
+  if (K.shield > 0) { K.shield = 0; K.safe = .5; S.ev.push(['block',K.k]); return; }
+  K.hp -= dmg; S.ev.push(['hit',K.k,by]);
+  if (K.hp > 0) return;
+  K.out = 2.5; K.deaths++; K.item = null; K.v = 0;
+  if (by !== null && by !== K.k) S.karts[by].ko++;
+  if (S.crown && S.crown.who === K.k) S.crown = {x:K.x, z:K.z, who:-1};
+  S.ev.push(['ko',K.k,by]);
+}
+function fire(S, K) {
+  if (K.cool > 0) return;
+  let h = K.h;
+  if (K.k === 0) { let best = .3; for (const o of S.karts) { if (o === K || o.out > 0 || Math.hypot(o.x-K.x,o.z-K.z) > 36) continue; const a = Math.atan2(o.x-K.x, o.z-K.z), d = Math.abs(wrap(a-K.h)); if (d < best) { best = d; h = a; } } }
+  const dx = Math.sin(h), dz = Math.cos(h), shot = (kind, speed, dmg) => S.shots.push({x:K.x+dx*2.4, z:K.z+dz*2.4, vx:dx*speed, vz:dz*speed, kind, dmg, by:K.k, life:1.6});
+  const it = K.item; K.item = null; K.cool = .55;
+  if (it === 'rocket') shot('rocket', 55, K.k ? 55 : 100);
+  else if (it === 'pie') shot('pie', 44, K.k ? 30 : 55);
+  else if (it === 'oil') S.oils.push({x:K.x-dx*3, z:K.z-dz*3, by:K.k, life:18, arm:.6});
+  else if (it === 'shield') K.shield = 7;
+  else if (it === 'turbo') K.turbo = 2.5;
+  else { shot('cork', 52, K.k ? 14 : 26); K.cool = K.k ? .8 : .5; }
+  S.ev.push(['fire', K.k, it || 'cork']);
+}
+function think(S, K, skill) {
+  const R = ROUNDS[S.i], A = ARENAS[R.arena], ai = K.ai, inp = {gas:1, turn:0, fire:false};
+  const foes = S.karts.filter(o => o !== K && o.out <= 0);
+  const near = list => list.reduce((b,o) => { const d = Math.hypot(o.x-K.x, o.z-K.z); return !b || d < b.d ? {o,d} : b; }, null);
+  const foe = near(foes);
+  let goal = null;
+  const me = K.k === 0;
+  if (R.mode === 'tickets' && (me || (K.k % 2 === 1))) goal = near(S.tickets);
+  if (S.crown) { if (S.crown.who === K.k) { const c = foe && foe.d < 24 ? {x:Math.max(-34,Math.min(34,K.x*2-foe.o.x)), z:Math.max(-34,Math.min(34,K.z*2-foe.o.z))} : {x:-K.z, z:K.x}; goal = {o:c}; } else goal = {o:S.crown.who >= 0 ? S.karts[S.crown.who] : S.crown}; }
+  if (!goal && !K.item) goal = near(S.boxes.filter(b => b.wait <= 0));
+  if (!goal) goal = foe;
+  if (me && R.mode === 'survive') { const b = near(S.boxes.filter(b => b.wait <= 0)); goal = !K.item && b ? b : {o:{x:Math.sin(S.t*.55)*30, z:Math.cos(S.t*.55)*30}}; }
+  if (!goal) return inp;
+  if (ai.back > 0) { ai.back -= DT; inp.gas = -1; inp.turn = ai.side; return inp; }
+  let want = Math.atan2(goal.o.x-K.x, goal.o.z-K.z) + ai.err;
+  for (const off of [0,.6,-.6,1.2,-1.2,2]) { const a = want+off; if (![4,8].some(d => solid(A, K.x+Math.sin(a)*d, K.z+Math.cos(a)*d, KR))) { want = a; break; } }
+  inp.turn = Math.max(-1, Math.min(1, wrap(want-K.h)*2.4));
+  if (Math.abs(wrap(want-K.h)) > .9 && K.v > 9) inp.gas = 0;
+  ai.stuck = Math.abs(K.v) < 3 && K.spin <= 0 ? ai.stuck+DT : 0;
+  if (ai.stuck > .8) { ai.stuck = 0; ai.back = .7; ai.side = rnd(S) < .5 ? -1 : 1; }
+  ai.wait -= DT;
+  if (ai.wait <= 0) { ai.wait = me ? .1 : .5 + (1-skill)*1.1; ai.err = (rnd(S)-.5)*(1-skill)*.7;
+    if (K.item === 'shield' || K.item === 'turbo' || (K.item === 'oil' && foe && foe.d < 25)) inp.fire = true;
+    else if (foe && foe.d < (K.item ? 34 : 24) && Math.abs(wrap(Math.atan2(foe.o.x-K.x, foe.o.z-K.z)-K.h)) < (me ? .28 : .12 + (1-skill)*.1) && (me || rnd(S) < .25+skill*.6)) { inp.fire = true; } }
+  return inp;
+}
+function step(S, input) {
+  if (S.won || S.lost) return;
+  const R = ROUNDS[S.i], A = ARENAS[R.arena];
+  S.t += DT; S.left -= DT;
+  for (const K of S.karts) {
+    K.cool -= DT; K.safe -= DT; K.shield -= DT; K.turbo -= DT; K.slow -= DT; K.spin -= DT;
+    if (K.out > 0) {
+      K.out -= DT;
+      if (K.out <= 0 && !(R.mode === 'survive' && K.k === 0 && K.deaths >= R.need)) {
+        let best = null, bd = -1; for (let n=0;n<8;n++) { const p = spot(S), d = Math.min(...S.karts.filter(o => o !== K && o.out <= 0).map(o => Math.hypot(o.x-p.x,o.z-p.z)), 99); if (d > bd) { bd = d; best = p; } }
+        K.x = best.x; K.z = best.z; K.h = Math.atan2(-K.x,-K.z); K.hp = 100; K.safe = 2.5;
+      }
+      continue;
+    }
+    const inp = K.k === 0 && input ? input : think(S, K, K.k === 0 ? 1 : R.skill);
+    if (inp.fire) fire(S, K);
+    const top = (K.turbo > 0 ? 38 : K.k === 0 ? 24 : 16 + R.skill*7) * (K.slow > 0 ? .55 : 1);
+    if (K.spin > 0) { K.h += 11*DT; K.v *= .97; }
+    else {
+      const target = inp.gas > 0 ? top : inp.gas < 0 ? -10 : 0;
+      K.v += Math.max(-42*DT, Math.min((K.turbo > 0 ? 60 : 24)*DT, target-K.v));
+      K.h += inp.turn * (K.v < -.5 ? -1 : 1) * Math.min(1, Math.abs(K.v)/7+.25) * 2.7*DT;
+    }
+    const nx = K.x + Math.sin(K.h)*K.v*DT, nz = K.z + Math.cos(K.h)*K.v*DT;
+    if (!solid(A,nx,nz,KR)) { K.x = nx; K.z = nz; }
+    else if (!solid(A,nx,K.z,KR)) { K.x = nx; K.v *= .96; }
+    else if (!solid(A,K.x,nz,KR)) { K.z = nz; K.v *= .96; }
+    else { if (Math.abs(K.v) > 12) S.ev.push(['bump',K.k]); K.v *= -.35; }
+  }
+  for (let a=0;a<S.karts.length;a++) for (let b=a+1;b<S.karts.length;b++) {
+    const P = S.karts[a], Q = S.karts[b]; if (P.out > 0 || Q.out > 0) continue;
+    const dx = Q.x-P.x, dz = Q.z-P.z, d = Math.hypot(dx,dz); if (d >= KR*2 || d === 0) continue;
+    const push = (KR*2-d)/2 + .15, ux = dx/d, uz = dz/d;
+    for (const [K,s] of [[P,-1],[Q,1]]) { const x = K.x+ux*push*s, z = K.z+uz*push*s; if (!solid(A,x,z,KR)) { K.x = x; K.z = z; } }
+    const pt = P.turbo > 0, qt = Q.turbo > 0;
+    if (pt) hurt(S, Q, 45, P.k); if (qt) hurt(S, P, 45, Q.k);
+    if (Math.abs(P.v)+Math.abs(Q.v) > 16) S.ev.push(['bump',P.k]);
+    P.v *= .7; Q.v *= .7;
+    if (S.crown && (S.crown.who === P.k || S.crown.who === Q.k)) { const from = S.crown.who === P.k ? P : Q, to = from === P ? Q : P; if (from.safe <= 0) { S.crown.who = to.k; to.safe = 2; S.ev.push(['crown',to.k]); } }
+  }
+  for (const s of S.shots) {
+    for (let n=0;n<3 && s.life > 0;n++) {
+      s.x += s.vx*DT/3; s.z += s.vz*DT/3;
+      if (solid(A,s.x,s.z,.3)) { s.life = 0; break; }
+      for (const K of S.karts) if (K.k !== s.by && K.out <= 0 && Math.hypot(K.x-s.x,K.z-s.z) < KR+.8) { if (s.kind === 'pie' && K.shield <= 0) K.slow = 2.5; hurt(S,K,s.dmg,s.by); s.life = 0; break; }
+    }
+    s.life -= DT;
+  }
+  S.shots = S.shots.filter(s => s.life > 0);
+  for (const o of S.oils) { o.life -= DT; o.arm -= DT; if (o.arm > 0) continue; for (const K of S.karts) if (K.out <= 0 && K.spin <= 0 && Math.hypot(K.x-o.x,K.z-o.z) < KR+1) { o.life = 0; if (K.shield > 0) K.shield = 0; else { K.spin = 1.1; hurt(S,K,20,o.by); } break; } }
+  S.oils = S.oils.filter(o => o.life > 0);
+  for (const b of S.boxes) {
+    if (b.wait > 0) { b.wait -= DT; continue; }
+    for (const K of S.karts) if (K.out <= 0 && !K.item && Math.hypot(K.x-b.x,K.z-b.z) < KR+1.3) { K.item = ['rocket','rocket','pie','pie','oil','shield','turbo'][rnd(S)*7|0]; b.wait = 6; S.ev.push(['pick',K.k]); break; }
+  }
+  for (let n=0;n<S.tickets.length;n++) for (const K of S.karts) if (K.out <= 0 && Math.hypot(K.x-S.tickets[n].x,K.z-S.tickets[n].z) < KR+1.3) { K.tickets++; S.ev.push(['ticket',K.k]); S.tickets[n] = spot(S); break; }
+  const me = S.karts[0];
+  if (S.crown) {
+    if (S.crown.who < 0) { for (const K of S.karts) if (K.out <= 0 && Math.hypot(K.x-S.crown.x,K.z-S.crown.z) < KR+1.5) { S.crown.who = K.k; K.safe = 1.5; S.ev.push(['crown',K.k]); break; } }
+    else S.karts[S.crown.who].held += DT;
+  }
+  const M = R.mode, timeUp = S.left <= 0;
+  if ((M === 'ko' && me.ko >= R.need) || (M === 'tickets' && me.tickets >= R.need) || (M === 'crown' && me.held >= R.need)) S.won = true;
+  else if (M === 'survive' && me.deaths >= R.need) S.lost = true;
+  else if (timeUp) {
+    if (M === 'survive' || (M === 'top' && me.ko >= R.need && S.karts.every(o => o === me || o.ko <= me.ko))) S.won = true; else S.lost = true;
+  }
+  if (S.left < 0) S.left = 0;
+}
+
+/* ---------- 3D scene ---------- */
+const canvas = document.getElementById('c');
+const gl = new THREE.WebGLRenderer({canvas, antialias:true});
+gl.setPixelRatio(Math.min(devicePixelRatio||1, 1.75));
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1035); scene.fog = new THREE.Fog(0x1b1035, 70, 190);
+const camera = new THREE.PerspectiveCamera(62, 1, .5, 400);
+scene.add(new THREE.HemisphereLight(0xcfc2ff, 0x3a1d4a, 1.5));
+const sun = new THREE.DirectionalLight(0xfff0d8, 1.6); sun.position.set(20,40,10); scene.add(sun);
+const mats = {}, geos = {};
+const mat = (c, glow) => mats[c+':'+!!glow] ||= glow ? new THREE.MeshBasicMaterial({color:c}) : new THREE.MeshLambertMaterial({color:c});
+const boxG = (w,h,d) => geos[`b${w},${h},${d}`] ||= new THREE.BoxGeometry(w,h,d);
+const cylG = (a,b,h,n=14) => geos[`c${a},${b},${h},${n}`] ||= new THREE.CylinderGeometry(a,b,h,n);
+const ballG = r => geos['s'+r] ||= new THREE.SphereGeometry(r,12,10);
+const add = (parent, geo, material, x=0, y=0, z=0) => { const m = new THREE.Mesh(geo, material); m.position.set(x,y,z); parent.add(m); return m; };
+
+/* surroundings */
+const wheelBig = new THREE.Group(); wheelBig.position.set(-55,30,-95); scene.add(wheelBig);
+add(wheelBig, new THREE.TorusGeometry(24,.6,8,48), mat(0xff4f8b,true));
+for (let i=0;i<12;i++) { const a = i*Math.PI/6, spoke = add(wheelBig, boxG(.4,24,.4), mat(0x8c7fb8,true), Math.cos(a)*12, Math.sin(a)*12, 0); spoke.rotation.z = a+Math.PI/2; add(wheelBig, ballG(2), mat(COLORS[i%6],true), Math.cos(a)*24, Math.sin(a)*24, 0); }
+for (let i=0;i<20;i++) { const a = i/20*Math.PI*2, r = 66 + (i%3)*5, x = Math.sin(a)*r, z = Math.cos(a)*r; add(scene, cylG(5,5,6), mat(i%2 ? 0xfff6e9 : 0xc93a6e), x, 3, z); add(scene, cylG(0,7,6), mat(i%2 ? 0xc93a6e : 0xffd66b), x, 9, z); add(scene, ballG(.8), mat(0xffd66b,true), x, 13, z); }
+for (let i=-HALF;i<=HALF;i+=6) for (const [x,z] of [[i,-HALF],[i,HALF],[-HALF,i],[HALF,i]]) add(scene, ballG(.4), mat(COLORS[Math.abs(i/6|0)%6],true), x, 4.4, z);
+for (let i=0;i<4;i++) { const rail = add(scene, boxG(HALF*2,2,1), mat(0xff4f8b), 0, 1, 0); rail.rotation.y = i*Math.PI/2; rail.position.set(Math.sin(i*Math.PI/2)*(HALF+.5), 1, Math.cos(i*Math.PI/2)*(HALF+.5)); }
+
+const floorCv = document.createElement('canvas'); floorCv.width = floorCv.height = 512;
+const floorTex = new THREE.CanvasTexture(floorCv); floorTex.colorSpace = THREE.SRGBColorSpace;
+const floor = add(scene, new THREE.PlaneGeometry(HALF*2,HALF*2), new THREE.MeshLambertMaterial({map:floorTex})); floor.rotation.x = -Math.PI/2;
+add(scene, new THREE.PlaneGeometry(400,400), mat(0x140b29,true), 0, -.1, 0).rotation.x = -Math.PI/2;
+
+function makeKart(color) {
+  const k = new THREE.Group(), body = new THREE.Group(); k.add(body);
+  add(body, cylG(1.7,1.7,.55,20), mat(0x15101f), 0, .55, 0);
+  add(body, boxG(2.2,.8,2.9), mat(color), 0, 1.1, 0);
+  add(body, boxG(1.6,.5,.8), mat(0xfff6e9), 0, 1.45, 1.15);
+  add(body, boxG(2,1.1,.4), mat(color), 0, 1.8, -1.25);
+  for (const x of [-.6,.6]) add(body, ballG(.22), mat(0xfff1a8,true), x, 1.2, 1.5);
+  add(body, boxG(.9,.9,.6), mat(0x2b2150), 0, 1.9, -.45);
+  add(body, ballG(.55), mat(0xe8b48a), 0, 2.75, -.45);
+  add(body, cylG(.58,.62,.38), mat(color), 0, 3.15, -.45);
+  add(body, cylG(.07,.07,2.6,6), mat(0x8c7fb8), -.8, 2.8, -1.35);
+  add(body, ballG(.25), mat(color,true), -.8, 4.2, -1.35);
+  const shield = add(k, ballG(2.6), new THREE.MeshBasicMaterial({color:0x4ff0c0, transparent:true, opacity:.22}), 0, 1.6, 0);
+  k.userData = {body, shield}; scene.add(k); return k;
+}
+let world = new THREE.Group(); scene.add(world);
+let kartMeshes = [], boxMeshes = [], tickMeshes = [], shotPool = [], oilPool = [], crownMesh = null;
+function buildArena(S) {
+  const A = ARENAS[ROUNDS[S.i].arena];
+  scene.remove(world); world = new THREE.Group(); scene.add(world);
+  kartMeshes.forEach(k => scene.remove(k)); kartMeshes = S.karts.map(K => makeKart(COLORS[K.k]));
+  const g = floorCv.getContext('2d');
+  for (let x=0;x<8;x++) for (let y=0;y<8;y++) { g.fillStyle = A.floor[(x+y)%2]; g.fillRect(x*64,y*64,64,64); }
+  g.strokeStyle = '#ffd66b55'; g.lineWidth = 6; for (const r of [90,200]) { g.beginPath(); g.arc(256,256,r,0,7); g.stroke(); }
+  floorTex.needsUpdate = true;
+  A.posts.forEach(([x,z,r],i) => { add(world, cylG(r,r,3,24), mat(0xfff6e9), x, 1.5, z); add(world, cylG(r*.82,r*.82,.8,24), mat(COLORS[(i+1)%6]), x, 3.4, z); add(world, cylG(0,r*.8,r*.8+1,24), mat(0xc93a6e), x, 4.6+r*.4, z); add(world, ballG(.5), mat(0xffd66b,true), x, 5.6+r*.8, z); });
+  A.walls.forEach(([x,z,hw,hd]) => { add(world, boxG(hw*2,2.4,hd*2), mat(0xffb648), x, 1.2, z); add(world, boxG(hw*2+.2,.4,hd*2+.2), mat(0xfff6e9), x, 2.6, z); });
+  boxMeshes = S.boxes.map(b => { const m = new THREE.Group(); add(m, boxG(1.8,1.8,1.8), new THREE.MeshBasicMaterial({color:0x4ff0c0, transparent:true, opacity:.6})); add(m, boxG(.8,.8,.8), mat(0xffffff,true)); world.add(m); return m; });
+  tickMeshes = S.tickets.map(() => { const m = new THREE.Group(); add(m, boxG(2.2,1.3,.2), mat(0xffd66b,true)); add(m, cylG(.12,.12,9,6), new THREE.MeshBasicMaterial({color:0xffd66b, transparent:true, opacity:.35}), 0, 3.5, 0); world.add(m); return m; });
+  crownMesh = null;
+  if (S.crown) { crownMesh = new THREE.Group(); add(crownMesh, cylG(1,.8,.6,10), mat(0xffd66b,true)); for (let i=0;i<5;i++) add(crownMesh, cylG(0,.3,.9,6), mat(0xffd66b,true), Math.cos(i*1.257)*.8, .7, Math.sin(i*1.257)*.8); add(crownMesh, cylG(.15,.15,10,6), new THREE.MeshBasicMaterial({color:0xffd66b, transparent:true, opacity:.3}), 0, 5, 0); world.add(crownMesh); }
+  shotPool = []; oilPool = [];
+}
+const camPos = new THREE.Vector3(0,30,-50), camLook = new THREE.Vector3();
+function render(S, dt, menuT) {
+  wheelBig.rotation.z += dt*.15;
+  S.karts.forEach((K,i) => {
+    const m = kartMeshes[i]; m.visible = K.out <= 0; m.position.set(K.x, 0, K.z); m.rotation.y = K.h;
+    m.userData.shield.visible = K.shield > 0; m.userData.body.visible = !(K.deaths > 0 && K.safe > 0 && (S.t*10|0)%2);
+    m.userData.body.scale.z = K.turbo > 0 ? 1.18 : 1;
+  });
+  S.boxes.forEach((b,i) => { const m = boxMeshes[i]; m.visible = b.wait <= 0; m.position.set(b.x, 1.8, b.z); m.rotation.y += dt*2; m.rotation.x += dt; });
+  S.tickets.forEach((t,i) => { const m = tickMeshes[i]; m.position.set(t.x, 2, t.z); m.rotation.y += dt*3; });
+  if (crownMesh) { const who = S.crown.who >= 0 ? S.karts[S.crown.who] : S.crown; crownMesh.position.set(who.x, S.crown.who >= 0 ? 4.8 : 2, who.z); crownMesh.rotation.y += dt*2; }
+  S.shots.forEach((s,i) => {
+    const m = shotPool[i] ||= add(world, ballG(.6), mat(0xffffff,true));
+    m.visible = true; m.material = mat(s.kind === 'rocket' ? 0xff4f8b : s.kind === 'pie' ? 0xfff1a8 : 0xc98d4b, true); m.position.set(s.x,1.5,s.z); m.scale.setScalar(s.kind === 'cork' ? .6 : 1.2);
+  });
+  for (let i=S.shots.length;i<shotPool.length;i++) shotPool[i].visible = false;
+  S.oils.forEach((o,i) => { const m = oilPool[i] ||= add(world, cylG(1.8,1.8,.12,18), mat(0x050308)); m.visible = true; m.position.set(o.x,.1,o.z); });
+  for (let i=S.oils.length;i<oilPool.length;i++) oilPool[i].visible = false;
+  const me = S.karts[0];
+  if (menuT !== null) { camPos.set(Math.sin(menuT*.15)*52, 26, Math.cos(menuT*.15)*52); camLook.set(0,0,0); }
+  else {
+    const k = Math.min(1, dt*6), want = new THREE.Vector3(me.x-Math.sin(me.h)*13, 9.5, me.z-Math.cos(me.h)*13);
+    camPos.lerp(want, k); camLook.lerp(new THREE.Vector3(me.x+Math.sin(me.h)*8, 1.2, me.z+Math.cos(me.h)*8), k*1.4 > 1 ? 1 : k*1.4);
+  }
+  camera.position.copy(camPos); camera.lookAt(camLook);
+  gl.render(scene, camera);
+}
+function resize() { gl.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth/innerHeight; camera.fov = camera.aspect < 1 ? 80 : 62; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize);
+
+/* ---------- screens, sound, input ---------- */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let save = {stars:[], best:[], mute:false};
+try { Object.assign(save, JSON.parse(localStorage.getItem('dodgemriot') || '{}')); } catch {}
+const store = () => { try { localStorage.setItem('dodgemriot', JSON.stringify(save)); } catch {} };
+let ac = null;
+function tone(f, to, d, type='square', vol=.07, when=0) {
+  if (save.mute) return;
+  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime+when; o.type = type; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(to,t+d); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d); } catch {}
+}
+let S = null, demo = newState(0), screen = 'menu', level = 0, wait = 0, msgT = 0, tune = 0, fireHeld = false;
+const keys = {}, pad = {L:false,R:false,B:false,F:false};
+const msg = (t, s=2) => { $('#msg').textContent = t; msgT = s; };
+function show(id) {
+  screen = id;
+  $$('.screen').forEach(e => e.classList.toggle('on', e.id === id));
+  $('#hud').classList.toggle('on', id === 'game');
+  if (id === 'rounds') drawRounds();
+  if (id === 'menu') { S = null; demo = newState(0); buildArena(demo); }
+  for (const k in keys) keys[k] = false; for (const k in pad) pad[k] = false;
+  const b = $(`#${id} button.main`) || $(`#${id} button:not(:disabled)`); if (b) b.focus({preventScroll:true}); else document.activeElement.blur();
+}
+const stars = n => '★'.repeat(n)+'☆'.repeat(3-n);
+function drawRounds() {
+  $('#grid').innerHTML = '';
+  ROUNDS.forEach((R,i) => {
+    const b = document.createElement('button'), open = i === 0 || save.stars[i-1] > 0;
+    b.disabled = !open; b.innerHTML = `<b>${i+1}</b>${R.name}<span>${open ? stars(save.stars[i]||0) : 'Locked'}</span>`;
+    b.onclick = () => begin(i); $('#grid').append(b);
+  });
+}
+function begin(i) {
+  level = i; S = newState(i); buildArena(S); wait = 0; fireHeld = false; show('game');
+  msg(`${ROUNDS[i].name}: ${goalText(ROUNDS[i])}. ${document.body.classList.contains('touch') ? 'Steer and tap Fire.' : 'Arrows to drive, Space to fire.'}`, 4.5);
+  const K = S.karts[0]; camPos.set(K.x-Math.sin(K.h)*13, 9.5, K.z-Math.cos(K.h)*13); camLook.set(K.x, 1.2, K.z); hud();
+}
+function result(title, text, buttons) {
+  $('#rTitle').textContent = title; $('#rText').textContent = text; $('#rRow').innerHTML = '';
+  for (const [label,fn,main] of buttons) { const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main'; b.onclick = fn; $('#rRow').append(b); }
+  show('result');
+}
+function ended() {
+  const me = S.karts[0], R = ROUNDS[level], tally = `Knockouts ${me.ko}, times knocked out ${me.deaths}.`;
+  if (S.lost) return result('Game over', `${R.mode === 'survive' ? 'Out of lives.' : 'Time is up.'} Goal: ${goalText(R)}. ${tally}`, [['Tickets', () => show('rounds')], ['Try again', () => begin(level), true]]);
+  const last = level === ROUNDS.length-1, n = save.last;
+  result('Round won!', `${stars(n)}  Score ${save.score}. ${tally}`, [['Play again', () => begin(level)], ['Tickets', () => show('rounds')], last ? ['Final results', finalScreen, true] : ['Next round', () => begin(level+1), true]]);
+}
+function finalScreen() {
+  $('#fTable').innerHTML = ROUNDS.map((R,i) => `<tr><td>${R.name}</td><td>${stars(save.stars[i]||0)}</td><td>${save.best[i] || '-'}</td></tr>`).join('') + `<tr><td>Total score</td><td></td><td>${save.best.reduce((a,b) => a+(b||0), 0)}</td></tr>`;
+  show('final');
+}
+function pause(on) { if (on && screen === 'game') show('pause'); else if (!on && screen === 'pause') show('game'); }
+function setMute(v) { save.mute = v; store(); $$('.btnMute').forEach(b => b.textContent = v ? 'Sound: off' : 'Sound: on'); }
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.code;
+  if (k === 'KeyM') return setMute(!save.mute);
+  if (k === 'Escape' || k === 'KeyP') { if (screen === 'game') pause(true); else if (screen === 'pause') pause(false); else if (screen !== 'menu' && k === 'Escape') show('menu'); return; }
+  if (k === 'KeyR' && ['game','pause','result'].includes(screen)) return begin(level);
+  if (screen !== 'game') return;
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','Space','KeyJ'].includes(k)) { e.preventDefault(); keys[k] = true; if ((k === 'Space' || k === 'KeyJ') && !e.repeat) fireHeld = true; }
+});
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+for (const key of ['L','R','B','F']) {
+  const b = $('#b'+key);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); pad[key] = true; if (key === 'F') fireHeld = true; });
+  for (const n of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(n, () => pad[key] = false);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+const touchOn = () => document.body.classList.add('touch');
+if (matchMedia('(pointer: coarse)').matches) touchOn();
+addEventListener('touchstart', touchOn, {once:true});
+$$('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+$('#bPause').onclick = () => pause(true); $('#bResume').onclick = () => pause(false); $('#bRetry').onclick = () => begin(level); $('#bLeave').onclick = () => show('rounds');
+$$('.btnMute').forEach(b => b.onclick = () => setMute(!save.mute));
+
+const map = $('#map').getContext('2d');
+function hud() {
+  const me = S.karts[0], R = ROUNDS[level];
+  $('#goal').textContent = {ko:`Knockouts ${me.ko} / ${R.need}`, tickets:`Tickets ${me.tickets} / ${R.need}`, survive:`Lives ${Math.max(0,R.need-me.deaths)}`, crown:`Crown ${Math.floor(me.held)} / ${R.need} s`, top:`You ${me.ko} · Best rival ${Math.max(...S.karts.slice(1).map(k => k.ko))} (need ${R.need})`}[R.mode];
+  $('#clock').textContent = `${Math.floor(S.left/60)}:${String(Math.floor(S.left%60)).padStart(2,'0')}`;
+  $('#item').textContent = me.out > 0 ? 'Knocked out…' : me.item ? LABEL[me.item] : 'Corks';
+  $('#hp i').style.width = Math.max(0, me.out > 0 ? 0 : me.hp)+'%';
+  map.clearRect(0,0,150,150);
+  const P = (x,z,r,c) => { map.fillStyle = c; map.beginPath(); map.arc(75 - x*1.65, 75 - z*1.65, r, 0, 7); map.fill(); };
+  const A = ARENAS[R.arena];
+  A.posts.forEach(([x,z,r]) => P(x,z,r*1.65,'#8c7fb8'));
+  map.fillStyle = '#8c7fb8'; A.walls.forEach(([x,z,w,d]) => map.fillRect(75-(x+w)*1.65, 75-(z+d)*1.65, w*3.3, d*3.3));
+  S.boxes.forEach(b => b.wait <= 0 && P(b.x,b.z,3,'#4ff0c088'));
+  S.tickets.forEach(t => P(t.x,t.z,5,'#ffd66b'));
+  S.karts.forEach(K => K.out <= 0 && P(K.x,K.z,K.k ? 5 : 7,'#'+COLORS[K.k].toString(16).padStart(6,'0')));
+  if (S.crown) { const w = S.crown.who >= 0 ? S.karts[S.crown.who] : S.crown; map.fillStyle = '#ffd66b'; map.font = '20px sans-serif'; map.fillText('♛', 66-w.x*1.65, 75-w.z*1.65); }
+}
+function events() {
+  for (const [e,k,x] of S.ev) {
+    if (e === 'fire' && k === 0) tone(x === 'rocket' ? 180 : 420, x === 'rocket' ? 900 : 140, x === 'rocket' ? .35 : .12, 'sawtooth');
+    if (e === 'hit' && (k === 0 || x === 0)) tone(k === 0 ? 180 : 700, 90, .12, 'square', .1);
+    if (e === 'pick' && k === 0) { tone(600,900,.08,'triangle',.12); tone(900,1200,.08,'triangle',.12,.08); }
+    if (e === 'ticket' && k === 0) tone(900,1500,.14,'triangle',.14);
+    if (e === 'block' && k === 0) tone(1200,600,.2,'sine',.14);
+    if (e === 'bump' && k === 0) tone(90,50,.1,'square',.09);
+    if (e === 'crown') { msg(k === 0 ? 'You have the crown. Run!' : `${NAMES[k]} has the crown. Bump them!`); tone(700,1100,.2,'triangle'); }
+    if (e === 'ko') { if (x === 0) { msg(`You knocked out ${NAMES[k]}!`); [523,784,1047].forEach((f,i) => tone(f,f,.12,'square',.07,i*.08)); } else if (k === 0) { msg(x === null ? 'Knocked out' : `${NAMES[x]} got you`); tone(300,40,.6,'sawtooth',.12); } }
+  }
+  S.ev.length = 0;
+}
+let last = performance.now(), acc = 0, menuT = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now-last)/1000); last = now; acc += dt; menuT += dt;
+  while (acc >= DT) {
+    acc -= DT;
+    if (screen === 'menu' || screen === 'rounds' || screen === 'help') { if (!S) { step(demo, null); demo.ev.length = 0; if (demo.won || demo.lost) { demo = newState(0); buildArena(demo); } } continue; }
+    if (screen !== 'game' || !S) continue;
+    if (msgT > 0 && (msgT -= DT) <= 0) $('#msg').textContent = '';
+    if (wait > 0) { wait -= DT; if (wait <= 0) ended(); continue; }
+    const left = keys.ArrowLeft || keys.KeyA || pad.L, right = keys.ArrowRight || keys.KeyD || pad.R;
+    const rev = keys.ArrowDown || keys.KeyS || pad.B;
+    const fwd = keys.ArrowUp || keys.KeyW || document.body.classList.contains('touch');
+    /* heading grows anticlockwise seen from above, so left is +1 */
+    step(S, {gas: rev ? -1 : fwd ? 1 : 0, turn:(left?1:0)-(right?1:0), fire: fireHeld || keys.Space || keys.KeyJ || pad.F});
+    fireHeld = false; events();
+    if (S.won || S.lost) {
+      wait = 1.2;
+      const me = S.karts[0];
+      if (S.won) {
+        save.last = me.deaths === 0 ? 3 : me.deaths <= 2 ? 2 : 1;
+        save.score = me.ko*200 + me.tickets*50 + Math.floor(me.held)*20 + Math.floor(S.left)*5 + save.last*250;
+        save.stars[level] = Math.max(save.stars[level]||0, save.last); save.best[level] = Math.max(save.best[level]||0, save.score); store();
+        msg('You win!'); [523,659,784,1047].forEach((f,i) => tone(f,f,.2,'triangle',.12,i*.12));
+      } else { msg(ROUNDS[level].mode === 'survive' ? 'Out of lives' : 'Time!'); tone(200,50,.8,'sawtooth',.12); }
+    }
+    /* fairground organ */
+    if ((tune -= DT) <= 0) { tune = .42; const n = [262,330,392,330,349,440,392,294]; const f = n[(S.t/.42|0)%8]; tone(f,f,.18,'triangle',.025); }
+  }
+  if (S) { if (screen === 'game') hud(); render(S, screen === 'game' ? dt : 0, null); } else render(demo, dt, menuT);
+  requestAnimationFrame(frame);
+}
+resize(); setMute(save.mute); show('menu'); requestAnimationFrame(frame);
+window.gameReady = true;
+window.game = {newState, step, ROUNDS, begin, save, get S(){return S}};
+</script>
+</body>
+</html>

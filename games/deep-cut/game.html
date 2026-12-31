@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Deep Cut</title>
+<style>
+:root{--foam:#f2fbf9;--aqua:#7fd6cf;--sea:#0e4f6e;--deep:#062338;--abyss:#020d1a;--coral:#ff7a59;--pearl:#ffe9a8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{background:linear-gradient(var(--sea),var(--deep) 45%,var(--abyss));background-attachment:fixed;color:var(--foam);font-family:Georgia,"Times New Roman",serif;line-height:1.45}
+.screen{display:none;min-height:100dvh;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px 16px;text-align:center}
+.screen.on{display:flex}
+h1{font-size:clamp(52px,14vw,112px);font-style:italic;line-height:.95;color:var(--pearl);letter-spacing:-.02em}
+h2{font-size:clamp(24px,6vw,38px);font-style:italic;color:var(--pearl);text-wrap:balance}
+p{max-width:520px}
+button,input{font:inherit}
+button{font-size:17px;font-weight:700;color:var(--deep);background:var(--foam);border:0;border-radius:4px 18px;padding:11px 22px;cursor:pointer}
+button.main{background:var(--coral)}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pearl);outline-offset:3px}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+/* depth chart of dives */
+#grid{display:flex;flex-direction:column;gap:6px;width:min(440px,100%)}
+#grid button{display:grid;grid-template-columns:64px 1fr auto;gap:10px;text-align:left;align-items:center;background:#ffffff14;color:var(--foam);border-left:5px solid var(--aqua);border-radius:2px 14px 14px 2px;font-size:16px}
+#grid small{color:var(--aqua)}
+table{border-collapse:collapse;text-align:left;width:min(520px,100%)}td{padding:6px 8px;border-bottom:1px solid #ffffff2a;font-size:15px;vertical-align:top}td:last-child{text-align:right;white-space:nowrap}
+#play{justify-content:flex-start;gap:12px;padding-top:12px}
+.bar{display:flex;justify-content:space-between;gap:10px;align-items:center;width:min(620px,100%);font-size:15px}
+.bar button{font-size:14px;padding:6px 14px}
+#timer{width:min(620px,100%);height:8px;background:#ffffff22;border-radius:8px;overflow:hidden}#timer i{display:block;height:100%;background:var(--aqua)}
+#cat{min-height:2.6em;display:flex;align-items:center;justify-content:center}
+form{display:flex;gap:8px;width:min(520px,100%)}
+input{flex:1;min-width:0;font-size:19px;padding:11px 14px;border:2px solid var(--aqua);background:var(--abyss);color:var(--foam);border-radius:4px 18px}
+#say{min-height:3em;color:var(--pearl)}
+#column{position:relative;width:min(520px,100%);height:clamp(150px,32vh,300px);border:1px solid #ffffff33;border-radius:12px;overflow:hidden;background:linear-gradient(#1a7a95,#0a3552 40%,#02101f)}
+#column span{position:absolute;right:8px;font-size:12px;color:#ffffff99;border-top:1px dashed #ffffff33;width:100%;text-align:right}
+#probe{position:absolute;left:50%;top:0;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--pearl);border:5px solid var(--coral);transition:top 1.1s cubic-bezier(.3,.9,.3,1)}
+#probe::before{content:"";position:absolute;left:11px;bottom:28px;width:2px;height:320px;background:#ffffff55}
+@media (prefers-reduced-motion:reduce){#probe{transition:none}}
+</style>
+</head>
+<body>
+<section class="screen on" id="menu">
+  <h1>Deep<br>Cut</h1>
+  <p>Anyone can say France. Give a right answer that few people would think of, and your probe sinks deeper.</p>
+  <div class="row"><button class="main" data-go="dives">Choose a dive</button><button id="bDaily">Today's dive</button><button data-go="help">How to play</button><button class="btnMute"></button></div>
+</section>
+<section class="screen" id="dives"><h2>Dive chart</h2><p>Reach the target depth to open the next dive.</p><div id="grid"></div><button data-go="menu">Back</button></section>
+<section class="screen" id="help">
+  <h2>How to play</h2>
+  <p>Each dive has five questions, with 30 seconds each. Type one answer and press Enter. The less obvious it is, the more metres you gain, from 5 to 100. A wrong answer costs nothing but time, so try again. Add up enough metres to pass.</p>
+  <p>Depths are set by the game's maker, not by counting other players.</p>
+  <table><tr><td>Type, then Enter</td><td>Answer</td></tr><tr><td>Enter again</td><td>Next question</td></tr><tr><td>Esc</td><td>Pause</td></tr><tr><td>Sound button</td><td>Sound on or off</td></tr></table>
+  <button class="main" data-go="menu">Got it</button>
+</section>
+<section class="screen" id="play">
+  <div class="bar"><span id="where"></span><span id="depth"></span><button id="bPause" type="button">Pause</button></div>
+  <div id="timer"><i></i></div>
+  <h2 id="cat"></h2>
+  <form id="form" autocomplete="off"><input id="in" aria-label="Your answer" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="send"><button class="main" id="go">Dive</button></form>
+  <p id="say" aria-live="polite"></p>
+  <div id="column" aria-hidden="true"><span style="top:25%">25 m</span><span style="top:50%">50 m</span><span style="top:75%">75 m</span><div id="probe"></div></div>
+  <button id="bNext" type="button" hidden>Next question</button>
+</section>
+<section class="screen" id="pause"><h2>Holding at depth</h2><button class="main" id="bResume">Resume</button><button id="bRetry">Restart dive</button><button id="bLeave">Dive chart</button><button class="btnMute"></button></section>
+<section class="screen" id="result"><h2 id="rTitle"></h2><p id="rText"></p><table id="rTable"></table><div class="row" id="rRow"></div></section>
+<section class="screen" id="final"><h2>Surfaced a legend</h2><table id="fTable"></table><div class="row"><button class="main" data-go="dives">Dive again</button><button data-go="menu">Menu</button></div></section>
+
+<script>
+'use strict';
+/* ---------- answer data: "Name:depth|alias|alias" ---------- */
+const list = s => s.split(';').map(x => { const [head, ...alias] = x.trim().split('|'); const [name, d] = head.split(':'); return {name, d:+d, alias}; });
+const AF = list('Algeria:30;Angola:35;Benin:65;Botswana:55;Burkina Faso:65;Burundi:75;Cabo Verde:85|cape verde;Cameroon:30;Central African Republic:70|car;Chad:45;Comoros:95;Democratic Republic of the Congo:45|dr congo|drc|congo kinshasa|democratic republic of congo;Republic of the Congo:65|congo|congo brazzaville;Djibouti:80;Egypt:5;Equatorial Guinea:85;Eritrea:75;Eswatini:90|swaziland;Ethiopia:15;Gabon:65;Gambia:65|the gambia;Ghana:20;Guinea:60;Guinea-Bissau:90;Ivory Coast:35|cote d ivoire;Kenya:10;Lesotho:80;Liberia:50;Libya:30;Madagascar:30;Malawi:65;Mali:35;Mauritania:75;Mauritius:60;Morocco:10;Mozambique:45;Namibia:45;Niger:50;Nigeria:5;Rwanda:40;Sao Tome and Principe:100;Senegal:30;Seychelles:70;Sierra Leone:55;Somalia:25;South Africa:5;South Sudan:45;Sudan:25;Tanzania:20;Togo:70;Tunisia:30;Uganda:30;Zambia:40;Zimbabwe:30');
+const AS = list('Afghanistan:20;Armenia:55;Azerbaijan:50;Bahrain:50;Bangladesh:15;Bhutan:60;Brunei:70;Cambodia:40;China:5;Cyprus:55;Georgia:50;India:5;Indonesia:20;Iran:15;Iraq:20;Israel:20;Japan:5;Jordan:30;Kazakhstan:40;Kuwait:30;Kyrgyzstan:80;Laos:60;Lebanon:35;Malaysia:15;Maldives:35;Mongolia:40;Myanmar:40|burma;Nepal:25;North Korea:25;Oman:40;Pakistan:5;Palestine:25;Philippines:25;Qatar:20;Russia:15;Saudi Arabia:10|ksa;Singapore:20;South Korea:15|korea;Sri Lanka:20;Syria:30;Taiwan:40;Tajikistan:80;Thailand:15;Timor-Leste:95|east timor;Turkey:15|turkiye;Turkmenistan:85;United Arab Emirates:15|uae;Uzbekistan:55;Vietnam:20;Yemen:35;Egypt:30');
+const EU = list('Albania:45;Andorra:75;Armenia:80;Austria:30;Azerbaijan:80;Belarus:55;Belgium:25;Bosnia and Herzegovina:60|bosnia;Bulgaria:40;Croatia:30;Cyprus:55;Czechia:35|czech republic;Denmark:25;Estonia:50;Finland:30;France:5;Georgia:75;Germany:5;Greece:15;Hungary:35;Iceland:30;Ireland:20;Italy:5;Kazakhstan:90;Kosovo:80;Latvia:55;Liechtenstein:85;Lithuania:55;Luxembourg:50;Malta:45;Moldova:75;Monaco:45;Montenegro:70;Netherlands:25|holland;North Macedonia:70|macedonia;Norway:20;Poland:20;Portugal:20;Romania:35;Russia:20;San Marino:85;Serbia:40;Slovakia:55;Slovenia:60;Spain:5;Sweden:20;Switzerland:20;Turkey:35|turkiye;Ukraine:25;United Kingdom:10|uk|britain|great britain;Vatican City:60|vatican|holy see');
+const NA = list('Antigua and Barbuda:90;Bahamas:45|the bahamas;Barbados:55;Belize:65;Canada:5;Costa Rica:35;Cuba:20;Dominica:95;Dominican Republic:45;El Salvador:55;Grenada:85;Guatemala:40;Haiti:45;Honduras:50;Jamaica:20;Mexico:5;Nicaragua:60;Panama:30;Saint Kitts and Nevis:100|st kitts and nevis|st kitts;Saint Lucia:85|st lucia;Saint Vincent and the Grenadines:100|st vincent and the grenadines|st vincent;Trinidad and Tobago:50|trinidad;United States:5|usa|us|america|united states of america');
+const SA = list('Argentina:10;Bolivia:45;Brazil:5;Chile:25;Colombia:20;Ecuador:45;Guyana:80;Paraguay:65;Peru:25;Suriname:100;Uruguay:60;Venezuela:30');
+const OC = list('Australia:5;Fiji:30;Kiribati:85;Marshall Islands:85;Micronesia:80;Nauru:80;New Zealand:10;Palau:75;Papua New Guinea:40|png;Samoa:45;Solomon Islands:65;Tonga:55;Tuvalu:75;Vanuatu:70');
+const WORLD = []; for (const c of [...AF, ...AS, ...EU, ...NA, ...SA, ...OC]) if (!WORLD.some(w => w.name === c.name)) WORLD.push({...c});
+const SYM = 'H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og'.split(' ');
+const EL = list('Hydrogen:5;Helium:10;Lithium:20;Beryllium:50;Boron:40;Carbon:5;Nitrogen:10;Oxygen:5;Fluorine:35;Neon:20;Sodium:15;Magnesium:20;Aluminium:20|aluminum;Silicon:25;Phosphorus:35;Sulfur:30|sulphur;Chlorine:20;Argon:35;Potassium:25;Calcium:10;Scandium:75;Titanium:30;Vanadium:65;Chromium:45;Manganese:50;Iron:5;Cobalt:40;Nickel:25;Copper:10;Zinc:20;Gallium:60;Germanium:60;Arsenic:35;Selenium:55;Bromine:45;Krypton:35;Rubidium:70;Strontium:65;Yttrium:75;Zirconium:60;Niobium:75;Molybdenum:70;Technetium:80;Ruthenium:80;Rhodium:65;Palladium:50;Silver:10;Cadmium:55;Indium:70;Tin:20;Antimony:65;Tellurium:75;Iodine:30;Xenon:40;Caesium:60|cesium;Barium:45;Lanthanum:70;Cerium:75;Praseodymium:90;Neodymium:60;Promethium:85;Samarium:85;Europium:80;Gadolinium:80;Terbium:90;Dysprosium:90;Holmium:90;Erbium:90;Thulium:95;Ytterbium:90;Lutetium:90;Hafnium:80;Tantalum:70;Tungsten:40|wolfram;Rhenium:85;Osmium:65;Iridium:55;Platinum:20;Gold:5;Mercury:20;Thallium:75;Lead:15;Bismuth:55;Polonium:55;Astatine:80;Radon:45;Francium:65;Radium:40;Actinium:80;Thorium:60;Protactinium:90;Uranium:15;Neptunium:65;Plutonium:25;Americium:65;Curium:75;Berkelium:85;Californium:70;Einsteinium:65;Fermium:85;Mendelevium:85;Nobelium:85;Lawrencium:90;Rutherfordium:90;Dubnium:95;Seaborgium:95;Bohrium:95;Hassium:100;Meitnerium:100;Darmstadtium:100;Roentgenium:100;Copernicium:95;Nihonium:100;Flerovium:100;Moscovium:100;Livermorium:100;Tennessine:100;Oganesson:90');
+EL.forEach((e,i) => e.sym = SYM[i]);
+const US = list('Alabama:30;Alaska:15;Arizona:20;Arkansas:55;California:5;Colorado:25;Connecticut:60;Delaware:70;Florida:5;Georgia:20;Hawaii:15;Idaho:65;Illinois:30;Indiana:45;Iowa:55;Kansas:45;Kentucky:40;Louisiana:40;Maine:50;Maryland:55;Massachusetts:35;Michigan:30;Minnesota:45;Mississippi:40;Missouri:50;Montana:50;Nebraska:70;Nevada:30;New Hampshire:70;New Jersey:25;New Mexico:45;New York:5;North Carolina:35;North Dakota:80;Ohio:25;Oklahoma:50;Oregon:40;Pennsylvania:30;Rhode Island:75;South Carolina:60;South Dakota:80;Tennessee:35;Texas:5;Utah:50;Vermont:75;Virginia:30;Washington:25;West Virginia:60;Wisconsin:55;Wyoming:70');
+const EUCAP = list('Tirana:50;Andorra la Vella:85;Yerevan:80;Vienna:20;Baku:70;Minsk:55;Brussels:20;Sarajevo:55;Sofia:45;Zagreb:50;Nicosia:65;Prague:25;Copenhagen:30;Tallinn:60;Helsinki:35;Paris:5;Tbilisi:75;Berlin:10;Athens:15;Budapest:30;Reykjavik:45;Dublin:20;Rome:5;Pristina:85;Riga:55;Vaduz:90;Vilnius:65;Luxembourg:60|luxembourg city;Valletta:70;Chisinau:80;Monaco:55;Podgorica:85;Amsterdam:15;Skopje:80;Oslo:30;Warsaw:30;Lisbon:20;Bucharest:50;Moscow:15;San Marino:80;Belgrade:45;Bratislava:60;Ljubljana:75;Madrid:10;Stockholm:30;Bern:55|berne;Ankara:45;Kyiv:25|kiev;London:5;Vatican City:75');
+const BARD = list("Hamlet:5;Macbeth:10;Romeo and Juliet:5;Othello:20;King Lear:25;Julius Caesar:25;Antony and Cleopatra:45;Coriolanus:70;Titus Andronicus:60;Timon of Athens:85;Troilus and Cressida:80;A Midsummer Night's Dream:15|midsummer nights dream;The Tempest:30|tempest;Twelfth Night:35;As You Like It:45;Much Ado About Nothing:35|much ado;The Merchant of Venice:25|merchant of venice;The Taming of the Shrew:35|taming of the shrew;The Comedy of Errors:65|comedy of errors;The Two Gentlemen of Verona:75|two gentlemen of verona;The Merry Wives of Windsor:65|merry wives of windsor;Love's Labour's Lost:75|loves labours lost|loves labors lost;Measure for Measure:65;All's Well That Ends Well:60;The Winter's Tale:60|winters tale;Cymbeline:80;Pericles:85|pericles prince of tyre;Richard III:35|richard the third|richard 3;Richard II:60|richard the second|richard 2;Henry V:45|henry the fifth|henry 5;Henry IV Part 1:60|henry iv|henry 4;Henry IV Part 2:75;Henry VI Part 1:80|henry vi|henry 6;Henry VI Part 2:90;Henry VI Part 3:90;Henry VIII:70|henry the eighth|henry 8;King John:75;The Two Noble Kinsmen:100|two noble kinsmen;Edward III:100|edward 3");
+
+/* ---------- questions ---------- */
+const Q = (ask, pool) => ({ask, pool});
+const starts = l => WORLD.filter(c => c.name.startsWith(l));
+const DIVES = [
+  {name:'Paddling pool', target:120, qs:[Q('A country in Europe',EU), Q('A country in Asia',AS), Q('A US state',US), Q('A chemical element',EL), Q('A country in South America',SA)]},
+  {name:'Coral shelf', target:150, qs:[Q('A country in Africa',AF), Q('A capital city in Europe',EUCAP), Q('A country beginning with S',starts('S')), Q('A play by Shakespeare',BARD), Q('An element ending in "-ium"',EL.filter(e => /ium$/i.test(e.name)))]},
+  {name:'Kelp forest', target:180, qs:[Q('A country beginning with M',starts('M')), Q('A US state with two words',US.filter(s => s.name.includes(' '))), Q('A country in North or Central America, or the Caribbean',NA), Q('An element whose symbol is one letter',EL.filter(e => e.sym.length === 1)), Q('A country ending in "land" or "lands"',WORLD.filter(c => /lands?$/.test(c.name)))]},
+  {name:'The drop-off', target:200, qs:[Q('A country beginning with B',starts('B')), Q('A US state beginning with a vowel',US.filter(s => /^[AEIOU]/.test(s.name))), Q('A country whose name is more than one word',WORLD.filter(c => c.name.includes(' '))), Q('An element ending in "-ine"',EL.filter(e => /ine$/i.test(e.name))), Q('A country in Oceania',OC)]},
+  {name:'Twilight zone', target:230, qs:[Q('A country ending in "a"',WORLD.filter(c => c.name.endsWith('a'))), Q('An element whose symbol starts with a different letter from its name',EL.filter(e => e.sym[0] !== e.name[0])), Q('A country with exactly five letters',WORLD.filter(c => /^[A-Za-z]{5}$/.test(c.name))), Q('A capital city in Europe beginning with B',EUCAP.filter(c => c.name.startsWith('B'))), Q('A US state ending in "a"',US.filter(s => s.name.endsWith('a')))]},
+  {name:'Midnight water', target:250, qs:[Q('A country in Africa with six letters or fewer',AF.filter(c => c.name.length <= 6)), Q('A Shakespeare play named after a person',BARD.filter(p => /^(Hamlet|Macbeth|Romeo|Othello|King|Julius|Antony|Coriolanus|Titus|Timon|Troilus|Cymbeline|Pericles|Richard|Henry|Edward)/.test(p.name))), Q('An element with exactly six letters',EL.filter(e => e.name.length === 6)), Q('A country that starts and ends with the same letter',WORLD.filter(c => c.name[0].toLowerCase() === c.name.slice(-1).toLowerCase())), Q('A US state containing the letter W',US.filter(s => /w/i.test(s.name)))]},
+  {name:'The trench', target:280, qs:[Q('A country containing the letter Z',WORLD.filter(c => /z/i.test(c.name))), Q('An element ending in "-on"',EL.filter(e => /on$/i.test(e.name))), Q('A country in Asia ending in "n"',AS.filter(c => c.name.endsWith('n'))), Q('A Shakespeare comedy or romance',BARD.filter(p => /Dream|Tempest|Twelfth|As You|Much Ado|Merchant|Shrew|Errors|Verona|Windsor|Labour|Measure|All's|Winter|Cymbeline|Pericles|Kinsmen/.test(p.name))), Q('A capital city in Europe with five letters',EUCAP.filter(c => /^[A-Za-z]{5}$/.test(c.name)))]},
+  {name:'Challenger Deep', target:320, qs:[Q('Any country in the world',WORLD), Q('Any chemical element',EL), Q('A country containing the letter Y',WORLD.filter(c => /y/i.test(c.name))), Q('Any play by Shakespeare',BARD), Q('A country in Africa beginning with G, S or T',AF.filter(c => /^[GST]/.test(c.name)))]}
+];
+const POOL_ALL = [...new Set(DIVES.flatMap(d => d.qs))];
+
+/* ---------- matching ---------- */
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/['’.]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(the|a) /,'');
+const near = (a,b) => { /* one typo: change, add, drop or swap */
+  if (Math.abs(a.length-b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  if (a.length === b.length) return a.slice(i+1) === b.slice(i+1) || (a[i] === b[i+1] && a[i+1] === b[i] && a.slice(i+2) === b.slice(i+2));
+  return a.length > b.length ? a.slice(i+1) === b.slice(i) : b.slice(i+1) === a.slice(i);
+};
+const keysOf = x => [x.name, ...x.alias].map(norm);
+const EVERY = [...WORLD, ...EL, ...US, ...EUCAP, ...BARD].flatMap(keysOf);
+function match(pool, text) {
+  const t = norm(text); if (!t) return null;
+  const exact = pool.find(x => keysOf(x).includes(t)); if (exact) return exact;
+  if (t.length < 6 || EVERY.includes(t)) return null; /* a real name that does not fit is never "corrected" */
+  const hits = pool.filter(x => keysOf(x).some(k => k.length >= 6 && near(t,k)));
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/* ---------- screens, sound ---------- */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let save = {best:[], mute:false, daily:{}};
+try { Object.assign(save, JSON.parse(localStorage.getItem('deepcut') || '{}')); } catch {}
+const store = () => { try { localStorage.setItem('deepcut', JSON.stringify(save)); } catch {} };
+let ac = null;
+function tone(f, to, d, vol=.1, when=0) {
+  if (save.mute) return;
+  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime+when; o.type = 'sine'; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(to,t+d); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d); } catch {}
+}
+let screen = 'menu', run = null, last = 0;
+function show(id) {
+  screen = id;
+  $$('.screen').forEach(e => e.classList.toggle('on', e.id === id));
+  if (id === 'dives') drawDives();
+  window.scrollTo(0,0);
+  if (id === 'play' && run && !run.done) $('#in').focus({preventScroll:true});
+  else { const b = $(`#${id} button.main`) || $(`#${id} button:not([hidden]):not(:disabled)`); if (b && id !== 'play') b.focus({preventScroll:true}); else if (id === 'play') $('#bNext').focus({preventScroll:true}); }
+}
+function drawDives() {
+  $('#grid').innerHTML = '';
+  DIVES.forEach((d,i) => {
+    const b = document.createElement('button'), open = i === 0 || save.best[i-1] >= DIVES[i-1].target;
+    b.disabled = !open; b.innerHTML = `<small>Dive ${i+1}</small><span>${d.name}</span><small>${!open ? 'Locked' : save.best[i] ? `${save.best[i]} / ${d.target} m` : `target ${d.target} m`}</small>`;
+    b.onclick = () => begin(i); $('#grid').append(b);
+  });
+}
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
+function dailyDive() {
+  let seed = [...today()].reduce((a,c) => (a*31 + c.charCodeAt(0)) % 2147483647, 7);
+  const bag = [...POOL_ALL], qs = [];
+  while (qs.length < 5) { seed = (seed*16807) % 2147483647; qs.push(bag.splice(seed % bag.length, 1)[0]); }
+  return {name:"Today's dive", target:0, qs};
+}
+function begin(i) {
+  const dive = i < 0 ? dailyDive() : DIVES[i];
+  run = {i, dive, n:0, total:0, log:[], left:30, done:false}; ask(); show('play');
+}
+function ask() {
+  const q = run.dive.qs[run.n]; run.left = 30; run.done = false;
+  $('#where').textContent = `${run.dive.name} · ${run.n+1} of 5`;
+  $('#depth').textContent = `${run.total} m${run.dive.target ? ' of ' + run.dive.target : ''}`;
+  $('#cat').textContent = q.ask; $('#in').value = ''; $('#in').disabled = $('#go').disabled = false;
+  $('#say').textContent = run.n === 0 && run.i <= 0 ? 'Type one answer and press Enter. Rarer goes deeper.' : '';
+  $('#bNext').hidden = true; $('#probe').style.top = '0';
+}
+function finishQuestion(hit) {
+  run.done = true; $('#in').disabled = $('#go').disabled = true;
+  const q = run.dive.qs[run.n], d = hit ? hit.d : 0;
+  run.total += d; run.log.push({ask:q.ask, name:hit ? hit.name : null, d});
+  const deepest = [...q.pool].sort((a,b) => b.d-a.d).filter(x => x !== hit).slice(0,3).map(x => x.name).join(', ');
+  $('#say').textContent = hit ? `${hit.name}: ${d} m. ${d >= 85 ? 'Deep cut!' : d >= 50 ? 'Nice and rare.' : 'A popular one.'} Deeper picks: ${deepest}.` : `Out of air. You could have said: ${deepest}.`;
+  $('#probe').style.top = `calc(${d}% - ${d*.34}px)`;
+  $('#depth').textContent = `${run.total} m${run.dive.target ? ' of ' + run.dive.target : ''}`;
+  if (hit) { tone(700,200-d,.7,.14); if (d >= 85) [660,880,1320].forEach((f,i) => tone(f,f,.25,.1,.5+i*.1)); } else tone(180,70,.5,.14);
+  $('#bNext').hidden = false; $('#bNext').textContent = run.n === 4 ? 'See results' : 'Next question'; $('#bNext').className = 'main';
+  $('#bNext').focus({preventScroll:true});
+}
+function next() { if (!run || !run.done) return; if (++run.n < 5) { ask(); $('#in').focus({preventScroll:true}); } else results(); }
+function results() {
+  const {i, dive, total} = run, daily = i < 0, pass = daily || total >= dive.target;
+  if (daily) save.daily = {day:today(), total}; else save.best[i] = Math.max(save.best[i]||0, total);
+  store();
+  $('#rTitle').textContent = daily ? `You reached ${total} m` : pass ? 'Dive complete!' : 'Game over';
+  $('#rText').textContent = daily ? 'Up to 100 m a question. A new dive arrives tomorrow.' : `${total} m of the ${dive.target} m target.`;
+  $('#rTable').innerHTML = run.log.map(l => `<tr><td>${l.ask}<br><b>${l.name || 'No answer'}</b></td><td>${l.d} m</td></tr>`).join('');
+  $('#rRow').innerHTML = '';
+  const add = (label, fn, main) => { const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main'; b.onclick = fn; $('#rRow').append(b); };
+  if (daily) { add('Menu', () => show('menu')); add('Copy my score', async e => { const text = `Deep Cut, ${today()}: ${total} m\n${run.log.map(l => l.d >= 85 ? '🟣' : l.d >= 50 ? '🔵' : l.d ? '🟢' : '⚫').join('')}`; try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; } catch { e.target.textContent = text; } }, true); }
+  else { add('Dive chart', () => show('dives')); add('Try again', () => begin(i), !pass); if (pass) add(i === DIVES.length-1 ? 'Final results' : 'Next dive', () => i === DIVES.length-1 ? finalScreen() : begin(i+1), true); }
+  if (pass) [523,659,784,1047].forEach((f,k) => tone(f,f,.3,.1,k*.12)); else tone(200,60,.8,.14);
+  show('result');
+}
+function finalScreen() {
+  $('#fTable').innerHTML = DIVES.map((d,i) => `<tr><td>${d.name}</td><td>${save.best[i]||0} m</td></tr>`).join('') + `<tr><td><b>Total depth</b></td><td><b>${save.best.reduce((a,b) => a+(b||0), 0)} m</b></td></tr>`;
+  show('final');
+}
+$('#form').onsubmit = e => {
+  e.preventDefault(); if (screen !== 'play' || !run || run.done) return;
+  const text = $('#in').value; if (!norm(text)) return;
+  const hit = match(run.dive.qs[run.n].pool, text);
+  if (hit) return finishQuestion(hit);
+  $('#say').textContent = `"${text.trim()}" does not count here. Try another.`; tone(200,120,.2); $('#in').select();
+};
+$('#bNext').onclick = next;
+const pause = () => { if (screen === 'play') show('pause'); };
+$('#bPause').onclick = pause; $('#bResume').onclick = () => show('play'); $('#bRetry').onclick = () => begin(run.i); $('#bLeave').onclick = () => show('dives');
+$('#bDaily').onclick = () => { if (save.daily.day === today()) { $('#bDaily').textContent = `Today: ${save.daily.total} m. Back tomorrow`; return; } begin(-1); };
+$$('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+function setMute(v) { save.mute = v; store(); $$('.btnMute').forEach(b => b.textContent = v ? 'Sound: off' : 'Sound: on'); }
+$$('.btnMute').forEach(b => b.onclick = () => setMute(!save.mute));
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (screen === 'play') pause(); else if (screen === 'pause') show('play'); else if (screen !== 'menu') show('menu'); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(.5, (now-last)/1000); last = now;
+  if (screen !== 'play' || !run || run.done) return;
+  run.left -= dt; $('#timer i').style.width = Math.max(0, run.left/30*100) + '%';
+  if (run.left <= 0) finishQuestion(null);
+}, 100);
+setMute(save.mute);
+</script>
+</body>
+</html>

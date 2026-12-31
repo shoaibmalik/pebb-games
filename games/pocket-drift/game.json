@@ -3,7 +3,7 @@
   "slug": "pocket-drift",
   "description": "Top-down kart racing. Hold drift through the corners to charge sparks, then let go for a boost.",
   "category": "driving",
-  "no": 12,
+  "no": 11,
   "line": "Hold the slide, let go, fly.",
   "how": "Hold drift while turning to charge sparks. The longer the drift, the bigger the boost.",
   "keys": [

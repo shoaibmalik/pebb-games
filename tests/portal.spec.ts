@@ -39,7 +39,7 @@ test('home: every game is on a shelf, and search, My pocket and Works on phone f
 test('a shelf page lists its games and marks its link in the sidebar', async ({ page }) => {
   await page.goto('/category/camera/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Play with your hands');
-  await expect(page.locator('.card')).toHaveCount(9);
+  await expect(page.locator('.card')).toHaveCount(8);
   await expect(page.locator('.side .item[aria-current="page"]')).toContainText('Camera');
 });
 

@@ -1,0 +1,55 @@
+{
+  "title": "Deep Cut",
+  "slug": "deep-cut",
+  "description": "Give a right answer that few people would think of, and your probe sinks deeper. A trivia dive with five questions per dive.",
+  "category": "puzzle",
+  "no": 50,
+  "line": "Anyone can say France. Say what few would.",
+  "how": "Each dive has five questions, 30 seconds each. Type one answer and press Enter: the less obvious it is, the deeper your probe sinks, from 5 to 100 metres.",
+  "keys": [
+    [
+      "Type, Enter",
+      "Answer"
+    ],
+    [
+      "Enter again",
+      "Next question"
+    ],
+    [
+      "Esc",
+      "Pause"
+    ]
+  ],
+  "art": [
+    "sub",
+    "halftone",
+    "ultra"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "touch"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-31",
+  "colour": "#24459c",
+  "howToPlay": [
+    "Each dive has five questions, 30 seconds each.",
+    "Type one answer and press Enter: the less obvious it is, the deeper your probe sinks, from 5 to 100 metres."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "title": "Monsoon Otter",
+  "slug": "monsoon-otter",
+  "description": "Glide and surf through the flooded jungle for as long as you can. Dodge trunks, vines and parrots, and fly through the rings.",
+  "category": "arcade",
+  "no": 48,
+  "line": "Glide and surf the flooded jungle.",
+  "how": "Fly over or under fallen trees, dodge trunks, vines and parrots, and hop the waves when you land. Fly through rings for bonus points.",
+  "keys": [
+    [
+      "Arrows / drag",
+      "Steer, climb, dive"
+    ],
+    [
+      "Space / tap",
+      "Hop while surfing"
+    ]
+  ],
+  "art": [
+    "splash",
+    "arch",
+    "leaf"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "mouse",
+    "touch"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-31",
+  "colour": "#3d7d3a",
+  "howToPlay": [
+    "Fly over or under fallen trees, dodge trunks, vines and parrots, and hop the waves when you land.",
+    "Fly through rings for bonus points."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}

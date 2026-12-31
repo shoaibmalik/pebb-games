@@ -1,0 +1,74 @@
+{
+  "title": "Last Gate",
+  "slug": "last-gate",
+  "description": "Raiders climb the canyon to your castle. Take their gold, build towers and knights, and rise from Recruit to Commander.",
+  "category": "action",
+  "no": 44,
+  "line": "Hold the canyon gate. Build, earn, rise to Commander.",
+  "how": "Your hero shoots by themselves while you move. Fallen raiders drop gold: stand on a coin square to build towers, mines and barracks, and spend your takings on your town between battles.",
+  "keys": [
+    [
+      "WASD / arrows",
+      "Move"
+    ],
+    [
+      "Space",
+      "Volley all around"
+    ],
+    [
+      "Enter",
+      "Next wave, or march from town"
+    ],
+    [
+      "Wheel or + −",
+      "Zoom"
+    ],
+    [
+      "P or Esc",
+      "Pause"
+    ],
+    [
+      "M",
+      "Sound"
+    ]
+  ],
+  "art": [
+    "turret",
+    "rays",
+    "red"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "mouse",
+    "touch"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-31",
+  "colour": "#d63a22",
+  "howToPlay": [
+    "Your hero shoots by themselves while you move.",
+    "Fallen raiders drop gold: stand on a coin square to build towers, mines and barracks, and spend your takings on your town between battles."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    },
+    {
+      "what": "3D engine",
+      "who": "three.js authors",
+      "source": "https://threejs.org",
+      "licence": "MIT"
+    }
+  ]
+}

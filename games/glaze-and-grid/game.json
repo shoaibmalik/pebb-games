@@ -1,0 +1,69 @@
+{
+  "title": "Glaze & Grid",
+  "slug": "glaze-and-grid",
+  "description": "Fit the tiles, fire a full row in the kiln and fill the order book for eight waiting customers. Or play the endless kiln.",
+  "category": "puzzle",
+  "no": 49,
+  "line": "Fit the tiles, fire a full row, fill the order book.",
+  "how": "Drag a piece from the shelf onto the tray. A full row or column fires in the kiln and clears. Eight customers wait, and you lose if none of your pieces fits.",
+  "keys": [
+    [
+      "Drag / click",
+      "Place a piece"
+    ],
+    [
+      "1 2 3",
+      "Pick a piece"
+    ],
+    [
+      "Arrows",
+      "Move it"
+    ],
+    [
+      "Enter or Space",
+      "Set it down"
+    ],
+    [
+      "S",
+      "Swap the shelf"
+    ],
+    [
+      "P or Esc",
+      "Pause"
+    ]
+  ],
+  "art": [
+    "tiles",
+    "checks",
+    "teal"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "mouse",
+    "touch",
+    "keyboard"
+  ],
+  "orientation": "any",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-31",
+  "colour": "#14706b",
+  "howToPlay": [
+    "Drag a piece from the shelf onto the tray.",
+    "A full row or column fires in the kiln and clears.",
+    "Eight customers wait, and you lose if none of your pieces fits."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

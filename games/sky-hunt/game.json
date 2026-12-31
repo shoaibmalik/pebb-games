@@ -1,15 +1,19 @@
 {
   "title": "Sky Hunt",
   "slug": "sky-hunt",
-  "description": "Hunting birds without a tired thumb. An easier hunt: aim with a relaxed hand.",
+  "description": "Hunting birds without a tired thumb. Point your finger at the screen, hold the sight on a bird and it fires by itself.",
   "category": "camera",
-  "no": 32,
+  "no": 29,
   "line": "Hunting birds without a tired thumb.",
-  "how": "An easier hunt: aim with a relaxed hand.",
+  "how": "Point your index finger at the screen to move the sight. Hold it on a bird and it fires by itself, so your thumb never gets tired.",
   "keys": [
     [
-      "Hand",
-      "Aim and shoot"
+      "Index finger",
+      "Aim"
+    ],
+    [
+      "Hold on a bird",
+      "Fire"
     ],
     [
       "Mouse",
@@ -38,7 +42,8 @@
   "dateAdded": "2026-12-30",
   "colour": "#d63a22",
   "howToPlay": [
-    "An easier hunt: aim with a relaxed hand."
+    "Point your index finger at the screen to move the sight.",
+    "Hold it on a bird and it fires by itself."
   ],
   "credits": [
     {

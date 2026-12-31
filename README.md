@@ -16,7 +16,7 @@ npm run dev:games  # in a second terminal: rebuild games on every save
 npm run build      # production build into dist/ (games + site)
 npm run preview    # serve dist/ locally
 npm test           # Playwright smoke tests (run `npm run build` first)
-npm run new-game magic-paint   # scaffold a new game folder
+npm run new-game my-game      # scaffold a new game folder
 ```
 
 Open a game on its own at `/play/<slug>/`, for example `/play/bubble-pop/?mode=pointer`.

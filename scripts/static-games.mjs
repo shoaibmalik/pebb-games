@@ -17,7 +17,8 @@ const rewrites = [
   [/https:\/\/storage\.googleapis\.com\/mediapipe-models\/[a-z_]+\/[a-z_]+\/float16\/1\/([a-z_]+\.task)/g, `/mediapipe/${mp}/$1`],
   [/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\/build\/three\.module(?:\.min)?\.js/g, THREE],
 ];
-const allowed = new Set(['www.w3.org']); // XML namespaces: names, never fetched
+// never fetched: XML namespace names, and the help links inside three.js's console warnings
+const allowed = new Set(['www.w3.org', 'discourse.threejs.org']);
 
 const done = [], problems = [];
 for (const slug of await readdir(`${root}games`)) {

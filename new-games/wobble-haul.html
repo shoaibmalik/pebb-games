@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Wobble Haul</title>
+<style>
+:root{--sky:#8fd3e8;--ink:#2b2140;--sun:#ffcf3f;--orange:#ff6b35;--white:#fffdf7}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--sky);color:var(--ink);font-family:ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+h1{font-size:clamp(46px,12vmin,104px);line-height:.9;font-weight:900;font-style:italic;color:var(--orange);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:6px 6px 0 var(--ink)}
+h2{font-size:clamp(26px,5vmin,40px);font-weight:900;font-style:italic}
+p{max-width:500px;line-height:1.4;font-weight:600}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:14px;overflow:auto;padding:18px;text-align:center;z-index:10;background:#8fd3e8ee}
+.screen.on{display:flex}.screen>*{flex-shrink:0}.screen>:first-child{margin-top:auto}.screen>:last-child{margin-bottom:auto}
+#menu{background:#8fd3e866}
+button{font:inherit;font-weight:900;font-size:17px;color:var(--ink);background:var(--white);border:3px solid var(--ink);border-radius:999px;padding:10px 24px;cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
+button.main{background:var(--sun)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:4px solid var(--orange);outline-offset:3px}
+button:active{translate:3px 3px;box-shadow:1px 1px 0 var(--ink)}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+/* route road signs */
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,150px));gap:16px}
+@media(max-width:640px){.route{grid-template-columns:repeat(2,minmax(0,150px))}}
+.route button{border-radius:14px;padding:12px 6px;display:flex;flex-direction:column;gap:4px;align-items:center;background:#2f8f5b;color:#fff;border-color:var(--white);outline:3px solid var(--ink);font-size:14px}
+.route b{font-size:26px}.route span{color:var(--sun);font-size:18px}
+table{border-collapse:collapse;text-align:left;background:var(--white);border:3px solid var(--ink);border-radius:8px}
+td{padding:6px 14px;border-bottom:1px solid #2b214033;font-size:15px}
+#hud{position:fixed;left:0;right:0;top:0;display:none;gap:8px;padding:10px;align-items:flex-start;z-index:5;pointer-events:none}
+#hud div{background:var(--white);border:3px solid var(--ink);border-radius:12px;padding:4px 12px;font-size:clamp(12px,2.6vmin,18px)}
+#hud .gap{flex:1;background:none;border:0}
+#hud button{pointer-events:auto;font-size:14px;padding:5px 14px}
+#msg{position:fixed;left:0;right:0;top:22%;text-align:center;font-size:clamp(20px,5vmin,38px);font-weight:900;font-style:italic;color:var(--white);text-shadow:3px 3px 0 var(--ink);z-index:4;pointer-events:none;padding:0 12px}
+.pad{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));width:100px;height:86px;padding:0;font-size:15px;z-index:6;display:none;touch-action:none;background:#fffdf7cc}
+#bBack{left:16px}#bGas{right:16px;background:#ffcf3fdd}
+.pad:active{translate:none}
+.touch #hud.on~.pad{display:block}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Game"></canvas>
+<section class="screen on" id="menu">
+  <h1>Wobble<br>Haul</h1>
+  <p>One orange truck, very big wheels, very bad roads. Reach the depot without landing on your roof.</p>
+  <div class="row"><button class="main" data-go="route">Hit the road</button><button data-go="help">How to drive</button><button class="btnMute"></button></div>
+</section>
+<section class="screen" id="route"><h2>Delivery route</h2><p>Deliver to open the next stop.</p><div class="route" id="grid"></div><button data-go="menu">Back</button></section>
+<section class="screen" id="help">
+  <h2>How to drive</h2>
+  <p>Hold the gas to go. In the air, gas lifts the nose and reverse drops it, so use them to land on your wheels. A full flip in the air earns a time bonus. Touch the ground with the cab roof and the run is over.</p>
+  <table>
+    <tr><td>→ ↑ D W</td><td>Gas / nose up</td></tr>
+    <tr><td>← ↓ A S</td><td>Reverse / nose down</td></tr>
+    <tr><td>R</td><td>Restart stop</td></tr>
+    <tr><td>P or Esc</td><td>Pause</td></tr>
+    <tr><td>M</td><td>Sound on or off</td></tr>
+  </table>
+  <p>On a phone, hold it sideways and use the two big buttons.</p>
+  <button class="main" data-go="menu">Got it</button>
+</section>
+<section class="screen" id="pause"><h2>Parked</h2><button class="main" id="bResume">Resume</button><button id="bRetry">Restart</button><button id="bLeave">Route map</button><button class="btnMute"></button></section>
+<section class="screen" id="result"><h2 id="rTitle"></h2><p id="rText"></p><div class="row" id="rRow"></div></section>
+<section class="screen" id="final"><h2>Every parcel is home!</h2><table id="fTable"></table><div class="row"><button class="main" data-go="route">Beat your times</button><button data-go="menu">Menu</button></div></section>
+
+<div id="hud"><div id="hName"></div><div id="hTime"></div><div id="hDist"></div><div class="gap"></div><button id="bPause">Pause</button></div>
+<div id="msg" aria-live="polite"></div>
+<button class="pad" id="bBack">◀ BACK</button><button class="pad" id="bGas">GAS ▶</button>
+
+<script>
+'use strict';
+const DT = 1/60, SUB = 8, GRAV = 900, R = 17, INERTIA = 1500;
+const WHEELS = [[-34,18],[34,18]], SCRAPE = [[-50,4],[50,6],[0,12],[-50,-12]], ROOF = [[8,-32],[32,-30]];
+
+/* ---------- roads ---------- */
+function road(build) {
+  const L = {chunks:[], bridges:[], seesaws:[], lifts:[], finish:0};
+  let x = -200, y = 400, pts = [[x,y]];
+  const api = {
+    flat(n) { x += n; pts.push([x,y]); return api; },
+    ramp(n, dy) { x += n; y += dy; pts.push([x,y]); return api; },
+    hill(n, h) { for (let i=1;i<=12;i++) pts.push([x+n*i/12, y - h*(1-Math.cos(i/12*Math.PI*2))/2]); x += n; return api; },
+    bumps(count, n, h) { for (let i=0;i<count;i++) api.hill(n,h); return api; },
+    slope(n, dy) { for (let i=1;i<=12;i++) pts.push([x+n*i/12, y + dy*(1-Math.cos(i/12*Math.PI))/2]); x += n; y += dy; return api; },
+    gap(n, dy=0) { L.chunks.push(pts); x += n; y += dy; pts = [[x,y]]; return api; },
+    bridge(count) { L.chunks.push(pts); for (let i=0;i<count;i++) L.bridges.push([x+i*44, y, 42]); x += count*44; pts = [[x,y]]; return api; },
+    seesaw(len) { L.chunks.push(pts); const half = len/2, tilt = Math.asin(Math.min(.9, 46/half)); L.seesaws.push({x:x+half, y:y-46, half, a0:-tilt}); x += len; pts = [[x,y]]; return api; },
+    lift(w, rise) { L.chunks.push(pts); L.lifts.push({x, y, w, x2:x, y2:y-rise}); x += w; y -= rise; pts = [[x,y]]; return api; },
+    ferry(w, travel) { L.chunks.push(pts); L.lifts.push({x, y, w, x2:x+travel, y2:y}); x += w+travel; pts = [[x,y]]; return api; },
+    end() { L.finish = x + 150; x += 500; pts.push([x,y]); L.chunks.push(pts); L.length = x; return L; }
+  };
+  build(api);
+  L.kill = Math.max(...L.chunks.flat().map(p => p[1])) + 260;
+  return L;
+}
+const STOPS = [
+  {name:'Orchard Lane', tip:'Hold the gas. Ease off if the nose lifts too far.', star:[7,10], L:road(r => r.flat(500).bumps(3,200,28).flat(200).hill(360,70).flat(250).end())},
+  {name:'Rolling Downs', tip:'Big hills throw you. Level the truck before you land.', star:[11,16], L:road(r => r.flat(450).hill(420,110).flat(120).slope(260,-90).flat(180).slope(280,120).bumps(4,150,34).flat(200).end())},
+  {name:'Creek Jump', tip:'Keep your speed up the ramp.', star:[7,10], L:road(r => r.flat(650).ramp(150,-55).gap(170,40).flat(500).ramp(150,-60).gap(230,60).flat(300).end())},
+  {name:'Rickety Bridge', tip:'The planks drop. Do not stop on them.', star:[8,11], L:road(r => r.flat(450).bridge(9).flat(220).bumps(2,170,40).bridge(13).flat(200).end())},
+  {name:'The Seesaws', tip:'Do not rush. Ease off, then pick your moment to jump.', star:[8,12], L:road(r => r.flat(420).seesaw(420).gap(150,-20).flat(220).seesaw(420).gap(170,30).flat(300).end())},
+  {name:'Grain Elevator', tip:'Park on the platform and wait for it.', star:[13,18], L:road(r => r.flat(420).lift(170,180).flat(300).slope(360,180).flat(160).lift(170,140).flat(300).end())},
+  {name:'River Barge', tip:'Drive on, stop, and ride across.', star:[20,28], L:road(r => r.flat(450).ferry(200,520).flat(260).hill(300,80).flat(150).ferry(200,420).flat(250).end())},
+  {name:'The Depot Run', tip:'Everything at once. Good luck.', star:[19,27], L:road(r => r.flat(420).bumps(3,160,36).ramp(150,-55).gap(190,45).flat(350).bridge(10).flat(260).seesaw(400).flat(260).lift(170,130).flat(220).ramp(130,-40).gap(170,50).flat(300).end())}
+];
+
+/* ---------- simulation (deterministic) ---------- */
+function newState(i) {
+  const L = STOPS[i].L;
+  return {i, b:{x:60, y:400-R-18-3, vx:0, vy:0, a:0, w:0}, planks:L.bridges.map(() => ({t:-1, off:0, v:0})), saws:L.seesaws.map(s => ({a:s.a0, av:0})),
+    lifts:L.lifts.map(() => ({go:false, k:0, vx:0, vy:0})), t:0, air:0, spin:0, flips:0, ground:false, dead:false, won:false};
+}
+function segments(S, x) {
+  const L = STOPS[S.i].L, out = [];
+  for (const ch of L.chunks) {
+    if (ch[0][0] > x+90 || ch[ch.length-1][0] < x-90) continue;
+    for (let i=0;i<ch.length-1;i++) if (ch[i+1][0] > x-70 && ch[i][0] < x+70) out.push({a:ch[i], b:ch[i+1]});
+  }
+  L.bridges.forEach(([px,py,w],i) => { const p = S.planks[i]; if (p.off < 30 && px+w > x-70 && px < x+70) out.push({a:[px,py+p.off], b:[px+w+2,py+p.off], plank:i}); });
+  L.seesaws.forEach((s,i) => { if (Math.abs(s.x-x) > s.half+70) return; const c = Math.cos(S.saws[i].a)*s.half, n = Math.sin(S.saws[i].a)*s.half; out.push({a:[s.x-c,s.y-n], b:[s.x+c,s.y+n], saw:i}); });
+  L.lifts.forEach((l,i) => { const s = S.lifts[i], px = l.x+(l.x2-l.x)*s.k, py = l.y+(l.y2-l.y)*s.k; if (px+l.w > x-70 && px < x+70) out.push({a:[px-2,py], b:[px+l.w+2,py], lift:i}); });
+  return out;
+}
+/* deepest overlap of a circle with a surface; normal points out of the ground */
+function touch(cx, cy, rad, segs) {
+  let best = null;
+  for (const s of segs) {
+    const dx = s.b[0]-s.a[0], dy = s.b[1]-s.a[1], len = Math.hypot(dx,dy); if (!len) continue;
+    const u = ((cx-s.a[0])*dx + (cy-s.a[1])*dy)/(len*len);
+    let nx = dy/len, ny = -dx/len, pen;
+    if (u >= 0 && u <= 1) { const d = (cx-s.a[0])*nx + (cy-s.a[1])*ny; if (d >= rad || d < -rad*.9) continue; pen = rad-d; }
+    else { const e = u < 0 ? s.a : s.b, ex = cx-e[0], ey = cy-e[1], d = Math.hypot(ex,ey); if (d >= rad || d === 0 || ey/d > .2) continue; nx = ex/d; ny = ey/d; pen = rad-d; }
+    if (!best || pen > best.pen) best = {nx, ny, pen, s};
+  }
+  return best;
+}
+function step(S, throttle) {
+  if (S.dead || S.won) return;
+  const L = STOPS[S.i].L, b = S.b, h = DT/SUB;
+  S.t += DT; let grounded = false;
+  const segs = segments(S, b.x);
+  for (let n=0;n<SUB;n++) {
+    let fx = 0, fy = GRAV, tq = 0;
+    const co = Math.cos(b.a), si = Math.sin(b.a);
+    const contact = (lx, ly, rad, kind) => {
+      const ox = lx*co - ly*si, oy = lx*si + ly*co, hit = touch(b.x+ox, b.y+oy, rad, segs);
+      if (!hit) return;
+      if (kind === 'roof') { S.dead = true; S.why = 'Landed on the roof.'; return; }
+      const {nx, ny, pen, s} = hit, rx = ox - nx*rad, ry = oy - ny*rad;
+      let svx = 0, svy = 0;
+      if (s.lift !== undefined) { svx = S.lifts[s.lift].vx; svy = S.lifts[s.lift].vy; S.lifts[s.lift].go = true; }
+      const vx = b.vx - b.w*ry - svx, vy = b.vy + b.w*rx - svy;
+      const vn = vx*nx + vy*ny, tx = -ny, ty = nx, vt = vx*tx + vy*ty;
+      const wheel = kind === 'wheel';
+      const N = Math.max(0, (wheel ? 190 : 260)*pen - (wheel ? 15 : 18)*vn);
+      let F;
+      if (!wheel) F = Math.max(-.4*N, Math.min(.4*N, -vt*2));
+      else if (throttle) F = Math.max(-1, Math.min(1, (throttle*(throttle > 0 ? 430 : 220) - vt)/90))*480;
+      else F = Math.max(-260, Math.min(260, -vt*6));
+      F = Math.max(-1.6*N, Math.min(1.6*N, F));
+      const Fx = nx*N + tx*F, Fy = ny*N + ty*F;
+      fx += Fx; fy += Fy;
+      tq += rx*ny*N - ry*nx*N + (rx*ty*F - ry*tx*F)*(wheel ? .4 : 1);
+      if (wheel) grounded = true;
+      if (s.plank !== undefined && S.planks[s.plank].t < 0) S.planks[s.plank].t = 0;
+      if (s.saw !== undefined) { const see = L.seesaws[s.saw], px = b.x+rx-see.x, py = b.y+ry-see.y; S.saws[s.saw].av += (px*-Fy - py*-Fx)/42000*h; }
+    };
+    for (const [x,y] of WHEELS) contact(x,y,R,'wheel');
+    for (const [x,y] of SCRAPE) contact(x,y,3,'body');
+    for (const [x,y] of ROOF) contact(x,y,4,'roof');
+    if (S.dead) return;
+    b.vx += fx*h; b.vy += fy*h; b.w += tq/INERTIA*h;
+    b.x += b.vx*h; b.y += b.vy*h; b.a += b.w*h;
+    L.seesaws.forEach((see,i) => { const s = S.saws[i]; s.av += (-(s.a-see.a0)*1.1 - s.av*1.8)*h; s.a += s.av*h; const lim = -see.a0; if (s.a > lim) { s.a = lim; s.av = 0; } if (s.a < -lim) { s.a = -lim; s.av = 0; } });
+  }
+  S.ground = grounded;
+  if (!grounded) { b.w += -throttle*7*DT; b.w *= 1 - (throttle ? .3 : 1.2)*DT; S.air += DT; S.spin += b.w*DT; }
+  else {
+    b.w *= 1 - 1.5*DT;
+    if (S.air > .4 && Math.abs(S.spin) > 5) { const n = Math.round(Math.abs(S.spin)/(Math.PI*2)) || 1; S.flips += n; S.t = Math.max(0, S.t - n); S.event = 'flip'; }
+    else if (S.air > .5) S.event = 'land';
+    S.air = 0; S.spin = 0;
+  }
+  b.w = Math.max(-5, Math.min(5, b.w)); b.vx = Math.max(-500, Math.min(650, b.vx));
+  S.planks.forEach(p => { if (p.t >= 0) { p.t += DT; if (p.t > .4) { p.v += GRAV*DT; p.off += p.v*DT; } } });
+  L.lifts.forEach((l,i) => {
+    const s = S.lifts[i]; s.vx = s.vy = 0;
+    if (!s.go || s.k >= 1 || (s.wait = (s.wait||0) + DT) < .7) return;
+    const d = Math.hypot(l.x2-l.x, l.y2-l.y), k = Math.min(1, s.k + 110*DT/d);
+    s.vx = (l.x2-l.x)*(k-s.k)/DT; s.vy = (l.y2-l.y)*(k-s.k)/DT; s.k = k;
+    if (s.vy < 0) { /* carry the truck up with the platform */ const px = l.x; if (b.x > px-30 && b.x < px+l.w+30) { b.y += s.vy*DT; } }
+  });
+  if (b.y > L.kill) { S.dead = true; S.why = 'Into the ditch.'; }
+  if (b.x >= L.finish) S.won = true;
+}
+
+/* ---------- screens, sound, input ---------- */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let save = {stars:[], times:[], mute:false};
+try { Object.assign(save, JSON.parse(localStorage.getItem('wobblehaul') || '{}')); } catch {}
+const store = () => { try { localStorage.setItem('wobblehaul', JSON.stringify(save)); } catch {} };
+let ac = null, engine = null;
+function audio() { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, to, d, type='square', vol=.08, when=0) {
+  if (save.mute) return;
+  try { audio(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime+when; o.type = type; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(to,t+d); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d); } catch {}
+}
+function motor(on, speed, gas) {
+  try {
+    if (!engine) { if (!on || save.mute) return; audio(); const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 420; g.gain.value = 0; o.connect(f).connect(g).connect(ac.destination); o.start(); engine = {o,g}; }
+    engine.g.gain.setTargetAtTime(on && !save.mute ? (gas ? .06 : .025) : 0, ac.currentTime, .06);
+    engine.o.frequency.setTargetAtTime(45 + Math.abs(speed)*.18 + (gas ? 18 : 0), ac.currentTime, .08);
+  } catch {}
+}
+let S = null, screen = 'menu', stop = 0, wait = 0, msgT = 0;
+const keys = {}, pad = {f:false, r:false};
+const msg = (t, secs=3) => { $('#msg').textContent = t; msgT = secs; };
+function show(id) {
+  screen = id;
+  $$('.screen').forEach(e => e.classList.toggle('on', e.id === id));
+  $('#hud').classList.toggle('on', id === 'game'); $('#hud').style.display = id === 'game' ? 'flex' : 'none';
+  if (id !== 'game') { motor(false,0,false); $('#msg').style.visibility = 'hidden'; } else $('#msg').style.visibility = '';
+  if (id === 'route') drawRoute();
+  if (id === 'menu') S = null;
+  Object.keys(keys).forEach(k => keys[k] = false); pad.f = pad.r = false;
+  const b = $(`#${id} button.main`) || $(`#${id} button:not(:disabled)`); if (b) b.focus({preventScroll:true}); else document.activeElement.blur();
+}
+const stars = n => '★'.repeat(n)+'☆'.repeat(3-n);
+function drawRoute() {
+  $('#grid').innerHTML = '';
+  STOPS.forEach((s,i) => {
+    const b = document.createElement('button'), open = i === 0 || save.stars[i-1] > 0;
+    b.disabled = !open;
+    b.innerHTML = `<b>${i+1}</b>${s.name}<span>${open ? stars(save.stars[i]||0) : 'Locked'}</span>`;
+    b.onclick = () => begin(i); $('#grid').append(b);
+  });
+}
+function begin(i) { stop = i; S = newState(i); wait = 0; show('game'); msg(STOPS[i].tip, 4); cam.x = S.b.x; cam.y = S.b.y; }
+function result(title, text, buttons) {
+  $('#rTitle').textContent = title; $('#rText').textContent = text; $('#rRow').innerHTML = '';
+  buttons.forEach(([label,fn,main]) => { const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main'; b.onclick = fn; $('#rRow').append(b); });
+  show('result');
+}
+function ended() {
+  if (S.dead) return result('Wipeout', `${S.why} ${STOPS[stop].tip}`, [['Route map', () => show('route')], ['Try again', () => begin(stop), true]]);
+  const s = STOPS[stop], n = S.t <= s.star[0] ? 3 : S.t <= s.star[1] ? 2 : 1, last = stop === STOPS.length-1;
+  result('Delivered!', `${stars(n)}  ${S.t.toFixed(1)} seconds${S.flips ? `, ${S.flips} flip bonus` : ''}. Three stars: under ${s.star[0]} seconds.`,
+    [['Drive again', () => begin(stop)], ['Route map', () => show('route')], last ? ['Final results', finalScreen, true] : ['Next stop', () => begin(stop+1), true]]);
+}
+function finalScreen() {
+  $('#fTable').innerHTML = STOPS.map((s,i) => `<tr><td>${s.name}</td><td>${stars(save.stars[i]||0)}</td><td>${save.times[i] !== undefined ? save.times[i].toFixed(1)+' s' : '-'}</td></tr>`).join('')
+    + `<tr><td>Total</td><td>${save.stars.reduce((a,b) => a+(b||0), 0)} of ${STOPS.length*3} stars</td><td></td></tr>`;
+  show('final');
+}
+function pause(on) { if (on && screen === 'game') show('pause'); else if (!on && screen === 'pause') show('game'); }
+function setMute(v) { save.mute = v; store(); if (v) motor(false,0,false); $$('.btnMute').forEach(b => b.textContent = v ? 'Sound: off' : 'Sound: on'); }
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.code;
+  if (k === 'KeyM') return setMute(!save.mute);
+  if (k === 'Escape' || k === 'KeyP') { if (screen === 'game') pause(true); else if (screen === 'pause') pause(false); else if (screen !== 'menu' && k === 'Escape') show('menu'); return; }
+  if (k === 'KeyR' && (screen === 'game' || screen === 'pause' || screen === 'result')) return begin(stop);
+  if (screen !== 'game') return;
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','Space'].includes(k)) { e.preventDefault(); keys[k] = true; }
+});
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { Object.keys(keys).forEach(k => keys[k] = false); pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+for (const [id,key] of [['bGas','f'],['bBack','r']]) {
+  const b = $('#'+id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); pad[key] = true; });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n => b.addEventListener(n, () => pad[key] = false));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+addEventListener('touchstart', () => document.body.classList.add('touch'), {once:true});
+$$('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+$('#bPause').onclick = () => pause(true);
+$('#bResume').onclick = () => pause(false);
+$('#bRetry').onclick = () => begin(stop);
+$('#bLeave').onclick = () => show('route');
+$$('.btnMute').forEach(b => b.onclick = () => setMute(!save.mute));
+
+/* ---------- drawing ---------- */
+const c = $('#c'), g = c.getContext('2d');
+let dpr = 1; const cam = {x:100, y:360};
+function resize() { dpr = Math.min(devicePixelRatio||1, 2); c.width = innerWidth*dpr; c.height = innerHeight*dpr; }
+addEventListener('resize', resize);
+function hills(z, color, base, amp, off) {
+  g.fillStyle = color; g.beginPath(); g.moveTo(0,c.height);
+  for (let x=0;x<=c.width+40;x+=40) { const w = (x/z + cam.x*off)*.006; g.lineTo(x, c.height*base - (Math.sin(w)+Math.sin(w*2.3)*.5)*amp*z); }
+  g.lineTo(c.width,c.height); g.fill();
+}
+function wheel(x, y, spin) {
+  g.fillStyle = '#2b2140'; g.beginPath(); g.arc(x,y,R+1,0,7); g.fill();
+  g.fillStyle = '#d9d4e6'; g.beginPath(); g.arc(x,y,7,0,7); g.fill();
+  g.strokeStyle = '#8a80a5'; g.lineWidth = 3; for (let i=0;i<4;i++) { const a = spin+i*Math.PI/2; g.beginPath(); g.moveTo(x+Math.cos(a)*9,y+Math.sin(a)*9); g.lineTo(x+Math.cos(a)*R,y+Math.sin(a)*R); g.stroke(); }
+}
+function truck(b) {
+  g.save(); g.translate(b.x,b.y); g.rotate(b.a); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = '#2b2140';
+  g.fillStyle = '#c98d4b'; g.fillRect(-44,-28,22,22); g.strokeRect(-44,-28,22,22); g.fillRect(-20,-22,20,16); g.strokeRect(-20,-22,20,16);
+  g.fillStyle = '#ff6b35'; g.beginPath(); g.moveTo(-52,-10); g.lineTo(2,-10); g.lineTo(6,-34); g.lineTo(34,-34); g.lineTo(42,-14); g.lineTo(54,-10); g.lineTo(54,10); g.lineTo(-52,10); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#bfeaf5'; g.beginPath(); g.moveTo(11,-29); g.lineTo(31,-29); g.lineTo(37,-15); g.lineTo(11,-15); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#2b2140'; g.beginPath(); g.arc(21,-18,4,0,7); g.fill();
+  g.fillStyle = '#ffcf3f'; g.fillRect(48,-6,6,7);
+  WHEELS.forEach(([x,y]) => wheel(x,y,b.x/R));
+  g.restore();
+}
+function draw(dt) {
+  g.setTransform(1,0,0,1,0,0);
+  g.fillStyle = '#8fd3e8'; g.fillRect(0,0,c.width,c.height);
+  g.fillStyle = '#fff4b8'; g.beginPath(); g.arc(c.width*.82, c.height*.18, 40*dpr, 0, 7); g.fill();
+  hills(dpr, '#a9dcc0', .62, 40, .3); hills(dpr, '#7fc79a', .76, 34, .6);
+  const view = S || newState(0), L = STOPS[view.i].L, b = view.b;
+  const k = Math.min(1, dt*7);
+  cam.x += (b.x + 140 - cam.x)*(S ? k : 1); cam.y += (b.y - (S ? 30 : 120) - cam.y)*(S ? k : 1);
+  const z = Math.min(c.width/820, c.height/460);
+  g.setTransform(z,0,0,z, c.width/2 - cam.x*z, c.height*.6 - cam.y*z);
+  const bottom = cam.y + c.height/z;
+  for (const ch of L.chunks) {
+    g.fillStyle = '#b5764a'; g.beginPath(); g.moveTo(ch[0][0], bottom); ch.forEach(p => g.lineTo(p[0],p[1])); g.lineTo(ch[ch.length-1][0], bottom); g.fill();
+    g.strokeStyle = '#4f9d4a'; g.lineWidth = 9; g.lineJoin = 'round'; g.beginPath(); ch.forEach((p,i) => g[i ? 'lineTo' : 'moveTo'](p[0],p[1]+3)); g.stroke();
+  }
+  g.fillStyle = '#3d9bd1'; g.fillRect(cam.x-c.width/z, L.kill-70, c.width/z*2, c.height/z);
+  L.bridges.forEach(([x,y,w],i) => { g.fillStyle = '#8a5a33'; g.fillRect(x, y+view.planks[i].off, w-2, 10); g.fillStyle = '#2b2140'; g.fillRect(x+w/2-3, y+view.planks[i].off+3, 4, 4); });
+  L.seesaws.forEach((s,i) => { g.fillStyle = '#6d6385'; g.beginPath(); g.moveTo(s.x,s.y); g.lineTo(s.x-30,s.y+180); g.lineTo(s.x+30,s.y+180); g.fill(); g.save(); g.translate(s.x,s.y); g.rotate(view.saws[i].a); g.fillStyle = '#e2a03f'; g.fillRect(-s.half,0,s.half*2,11); g.restore(); });
+  L.lifts.forEach((l,i) => { const q = view.lifts[i], x = l.x+(l.x2-l.x)*q.k, y = l.y+(l.y2-l.y)*q.k; g.fillStyle = '#ffcf3f'; g.fillRect(x,y,l.w,14); g.fillStyle = '#2b2140'; for (let u=8;u<l.w-10;u+=28) g.fillRect(x+u,y+4,12,6); if (l.y2 !== l.y) { g.fillStyle = '#6d6385'; g.fillRect(x+l.w/2-8, y+14, 16, 400); } });
+  const fy = L.chunks[L.chunks.length-1][L.chunks[L.chunks.length-1].length-1][1];
+  g.strokeStyle = '#2b2140'; g.lineWidth = 5; g.beginPath(); g.moveTo(L.finish,fy); g.lineTo(L.finish,fy-120); g.stroke();
+  for (let i=0;i<4;i++) for (let j=0;j<3;j++) { g.fillStyle = (i+j)%2 ? '#fffdf7' : '#2b2140'; g.fillRect(L.finish+i*13, fy-120+j*13, 13, 13); }
+  truck(b);
+}
+
+let last = performance.now(), acc = 0;
+function frame(now) {
+  const dt = Math.min(.1, (now-last)/1000); acc += dt; last = now;
+  while (acc >= DT) {
+    acc -= DT;
+    if (screen !== 'game' || !S) continue;
+    if (msgT > 0 && (msgT -= DT) <= 0) $('#msg').textContent = '';
+    if (wait > 0) { wait -= DT; if (wait <= 0) ended(); continue; }
+    const fwd = keys.ArrowRight || keys.ArrowUp || keys.KeyD || keys.KeyW || keys.Space || pad.f;
+    const rev = keys.ArrowLeft || keys.ArrowDown || keys.KeyA || keys.KeyS || pad.r;
+    const th = (fwd?1:0) - (rev?1:0);
+    S.event = null; step(S, th);
+    motor(!S.dead && !S.won, S.b.vx, !!th);
+    if (S.event === 'flip') { msg('Flip! −1 second', 1.5); tone(500,1200,.3,'triangle',.14); }
+    if (S.event === 'land') tone(110,50,.14,'square',.12);
+    if (S.dead) { wait = 1; msg(S.why, 1); tone(220,40,.5,'sawtooth',.14); motor(false,0,false); }
+    else if (S.won) {
+      wait = .8; motor(false,0,false);
+      const s = STOPS[stop], n = S.t <= s.star[0] ? 3 : S.t <= s.star[1] ? 2 : 1;
+      save.stars[stop] = Math.max(save.stars[stop]||0, n); save.times[stop] = Math.min(save.times[stop] ?? 1e9, S.t); store();
+      [523,659,784,1047].forEach((f,i) => tone(f,f,.2,'triangle',.12,i*.1));
+    }
+  }
+  if (S && screen === 'game') { $('#hName').textContent = `${stop+1}. ${STOPS[stop].name}`; $('#hTime').textContent = S.t.toFixed(1)+' s'; $('#hDist').textContent = `${Math.max(0, Math.ceil((STOPS[stop].L.finish - S.b.x)/10))} m to go`; }
+  draw(dt); requestAnimationFrame(frame);
+}
+setMute(save.mute); resize(); show('menu'); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

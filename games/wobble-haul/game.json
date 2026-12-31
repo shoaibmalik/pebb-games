@@ -1,0 +1,64 @@
+{
+  "title": "Wobble Haul",
+  "slug": "wobble-haul",
+  "description": "One orange truck, very big wheels, very bad roads. Reach the depot without landing on your roof.",
+  "category": "driving",
+  "no": 46,
+  "line": "Big wheels, bad roads. Land on your wheels.",
+  "how": "Hold the gas to go. In the air, gas lifts the nose and reverse drops it, so land on your wheels. A full flip earns a time bonus; touch the ground with the roof and the run is over.",
+  "keys": [
+    [
+      "→ ↑ / D W",
+      "Gas, nose up"
+    ],
+    [
+      "← ↓ / A S",
+      "Reverse, nose down"
+    ],
+    [
+      "R",
+      "Restart stop"
+    ],
+    [
+      "P or Esc",
+      "Pause"
+    ],
+    [
+      "M",
+      "Sound"
+    ]
+  ],
+  "art": [
+    "truck",
+    "halftone",
+    "must"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "touch"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-31",
+  "colour": "#eeb02b",
+  "howToPlay": [
+    "Hold the gas to go.",
+    "In the air, gas lifts the nose and reverse drops it, so land on your wheels.",
+    "A full flip earns a time bonus; touch the ground with the roof and the run is over."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

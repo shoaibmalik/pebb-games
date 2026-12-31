@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Glaze &amp; Grid</title>
+<style>
+:root{--plaster:#efe6d6;--ink:#22303c;--clay:#b65a3c;--cobalt:#1f4e9c;--wood:#7a4b2a;--wood2:#5d371d;--gold:#f2b632;--paper:#fffaf0;--cell:48px;--gap:4px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:"Trebuchet MS",Verdana,system-ui,sans-serif;color:var(--ink);background:var(--plaster) radial-gradient(circle at 20% 10%,#fff8 0,transparent 40%),radial-gradient(circle at 85% 90%,#c9b59455 0,transparent 45%);overflow:hidden;user-select:none;-webkit-user-select:none}
+h1,h2,.num{font-family:Georgia,"Times New Roman",serif}
+button{font:inherit;font-weight:700;cursor:pointer;color:inherit;border:2px solid var(--ink);background:var(--paper);border-radius:8px;padding:9px 16px;box-shadow:0 3px 0 var(--ink)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+button.main{background:var(--cobalt);color:#fff}
+.frieze{position:fixed;left:0;right:0;height:14px;background:repeating-linear-gradient(90deg,var(--cobalt) 0 22px,var(--paper) 22px 26px,#2a9d8f 26px 48px,var(--paper) 48px 52px,var(--clay) 52px 74px,var(--paper) 74px 78px);z-index:30;pointer-events:none}
+.frieze.t{top:0}.frieze.b{bottom:0}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;overflow:auto;padding:30px 14px;text-align:center}
+.screen.on{display:flex}
+.screen>*{flex-shrink:0}
+.screen>:first-child{margin-top:auto}.screen>:last-child{margin-bottom:auto}
+h1{font-size:clamp(40px,9vmin,76px);line-height:1;color:var(--cobalt)}
+h1 em{color:var(--clay);font-style:italic}
+.sub{margin:8px 0 20px;font-size:clamp(14px,2.4vmin,18px)}
+.stack{display:flex;flex-direction:column;gap:12px;width:min(300px,100%)}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.logo{display:grid;grid-template-columns:repeat(3,34px);gap:5px;margin-bottom:14px}
+.logo i{height:34px}
+/* order book */
+.orders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 14px;width:min(760px,100%);margin:26px 0 8px}
+@media(max-width:620px){.orders{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.slip{position:relative;min-height:124px;padding:18px 10px 10px;border-radius:3px;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:space-between;font-size:13px}
+.slip::before{content:"";position:absolute;top:-9px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--clay);border:2px solid var(--ink)}
+.slip:nth-child(odd){rotate:-1.5deg}.slip:nth-child(even){rotate:1.2deg}
+.slip b{font-size:15px}.slip .stars{color:#c98a00;font-size:18px;letter-spacing:2px}
+.card{background:var(--paper);border:2px solid var(--ink);border-radius:12px;box-shadow:0 6px 0 var(--ink);padding:20px;width:min(440px,100%)}
+.card h2{font-size:28px;margin-bottom:8px}
+.card p{margin:8px 0;line-height:1.45}
+table{width:100%;border-collapse:collapse;text-align:left;margin:10px 0;font-size:14px}
+td{padding:6px 4px;border-bottom:1px dashed #22303c44;vertical-align:top}
+td:first-child{font-weight:700;width:42%}
+/* game */
+#game{justify-content:flex-start;gap:10px;padding:22px 8px 18px}
+#game>:first-child{margin-top:auto}#game>:last-child{margin-bottom:auto}
+#hud{width:var(--boardw);display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:stretch;text-align:left}
+.chip{background:var(--paper);border:2px solid var(--ink);border-radius:8px;padding:4px 10px;font-size:12px;line-height:1.2;min-width:0}
+.chip .num{display:block;font-size:20px;font-weight:700;white-space:nowrap}
+#goalbar{height:6px;background:#22303c22;border-radius:3px;margin-top:3px;overflow:hidden}
+#goalbar i{display:block;height:100%;background:var(--clay);transition:width .25s}
+#tray-board{background:linear-gradient(135deg,var(--wood),var(--wood2));padding:10px;border-radius:14px;box-shadow:0 8px 0 #3b2212,0 16px 30px #0003}
+#board{display:grid;grid-template-columns:repeat(8,var(--cell));grid-auto-rows:var(--cell);gap:var(--gap);touch-action:none}
+.cell{position:relative;border-radius:6px;background:#3e2414;box-shadow:inset 0 2px 5px #0006}
+.tile{position:absolute;inset:0;border-radius:6px;background:var(--c);box-shadow:inset 3px 3px 0 #fff5,inset -3px -4px 0 #0003}
+.tile::after{content:"";position:absolute;left:16%;top:14%;width:34%;height:16%;border-radius:50%;background:#fff7;rotate:-18deg}
+.tile.gold::before{content:"★";position:absolute;inset:0;display:grid;place-content:center;color:#fff3a8;font-size:calc(var(--cell)*.6);text-shadow:0 2px 0 #7a5200}
+.tile.clay{background:#a98a6c;background-image:linear-gradient(115deg,transparent 46%,#0000 47%),radial-gradient(circle at 30% 70%,#0002 0 3px,transparent 4px),radial-gradient(circle at 70% 30%,#0002 0 2px,transparent 3px)}
+.tile.clay.two{background:#8d6b4f;border:3px double #e9d8bf}
+.tile.clay::after{display:none}
+.cell.ghost .tile{opacity:.55}
+.cell.bad{background:#8a2f22}
+.cell.glow{box-shadow:0 0 0 3px var(--gold),inset 0 0 14px var(--gold)}
+.cell.cursor{outline:3px dashed #fff;outline-offset:-3px}
+.pop{position:absolute;inset:0;border-radius:6px;background:var(--c);z-index:3;animation:pop .45s ease-out forwards;pointer-events:none}
+@keyframes pop{40%{scale:1.18;background:#fff}100%{scale:0;rotate:40deg;opacity:0}}
+#tray{width:var(--boardw);display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{height:calc(var(--cell)*2.6);display:grid;place-items:center;background:#fffaf0aa;border:2px dashed #22303c55;border-radius:10px;cursor:grab;position:relative;touch-action:none;padding:0;box-shadow:none}
+.slot:active{transform:none;box-shadow:none}
+.slot.sel{border:2px solid var(--cobalt);background:#fff;box-shadow:0 0 0 3px var(--cobalt)}
+.slot.nofit{opacity:.4}
+.slot small{position:absolute;left:6px;top:3px;font-weight:700;opacity:.55}
+.piece{display:grid;gap:3px;pointer-events:none}
+.piece i{position:relative;display:block}
+#drag{position:fixed;left:0;top:0;pointer-events:none;z-index:40;display:none;filter:drop-shadow(0 8px 6px #0005)}
+#bar{display:flex;gap:8px;width:var(--boardw);justify-content:center}
+#bar button{padding:7px 12px;font-size:13px}
+#coach{width:var(--boardw);min-height:38px;font-size:14px;font-weight:700;display:grid;place-content:center}
+#coach.say{background:var(--ink);color:#fff;border-radius:8px;padding:6px 10px}
+#float{position:fixed;left:0;right:0;top:36%;text-align:center;font:italic 700 clamp(28px,7vmin,56px) Georgia,serif;color:#fff;text-shadow:0 3px 0 var(--clay),0 0 18px #0009;pointer-events:none;z-index:35;opacity:0}
+#float.go{animation:float 1s ease-out}
+@keyframes float{15%{opacity:1;scale:1.1}75%{opacity:1}100%{opacity:0;translate:0 -50px}}
+.veil{position:fixed;inset:0;display:none;background:#22303cb0;z-index:20;padding:26px 14px;overflow:auto}
+.veil.on{display:grid;place-items:center;text-align:center}
+.bigstars{font-size:44px;color:#d99a00;letter-spacing:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){.pop,#float.go{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<div class="frieze t"></div><div class="frieze b"></div>
+
+<section class="screen on" id="menu">
+  <div class="logo" aria-hidden="true" id="logo"></div>
+  <h1>Glaze <em>&amp;</em> Grid</h1>
+  <p class="sub">Fit the tiles, fire a full row, fill the order book.</p>
+  <div class="stack">
+    <button class="main" data-go="orders">Order book</button>
+    <button id="btnEndless">Endless kiln</button>
+    <button data-go="help">How to play</button>
+    <button class="btnMute"></button>
+  </div>
+  <p class="sub" id="bestLine"></p>
+</section>
+
+<section class="screen" id="orders">
+  <h2>Order book</h2>
+  <p class="sub">Eight customers are waiting. Finish an order to open the next.</p>
+  <div class="orders" id="slips"></div>
+  <div class="row"><button data-go="menu">Back</button></div>
+</section>
+
+<section class="screen" id="help">
+  <div class="card">
+    <h2>How to play</h2>
+    <p>Drag a piece from the shelf onto the tray. A full row or column fires in the kiln and clears. The shelf refills after all three pieces are placed. You lose if none of your pieces fits.</p>
+    <table>
+      <tr><td>Drag, or click then click</td><td>Place a piece</td></tr>
+      <tr><td>1 2 3</td><td>Pick a piece</td></tr>
+      <tr><td>Arrow keys</td><td>Move it on the tray</td></tr>
+      <tr><td>Enter or Space</td><td>Set it down</td></tr>
+      <tr><td>S</td><td>Swap the shelf (limited)</td></tr>
+      <tr><td>P or Esc</td><td>Pause</td></tr>
+      <tr><td>R</td><td>Restart</td></tr>
+      <tr><td>M</td><td>Sound on or off</td></tr>
+    </table>
+    <p><b>★ Gold tile:</b> clear its row or column to collect it.<br><b>Raw clay:</b> double-edged clay needs two clears, plain clay needs one.<br><b>Streak:</b> clear again within three pieces for extra points.</p>
+    <div class="row"><button class="main" data-go="menu">Got it</button></div>
+  </div>
+</section>
+
+<section class="screen" id="brief">
+  <div class="card">
+    <h2 id="bName"></h2>
+    <p id="bText"></p>
+    <table><tr><td>Goal</td><td id="bGoal"></td></tr><tr><td>Limit</td><td id="bLimit"></td></tr><tr><td>Three stars</td><td id="bStars"></td></tr></table>
+    <div class="row"><button data-go="orders">Back</button><button class="main" id="btnStart">Start order</button></div>
+  </div>
+</section>
+
+<section class="screen" id="game">
+  <div id="hud">
+    <div class="chip"><span id="hName"></span><span class="num" id="hGoal"></span><div id="goalbar"><i></i></div></div>
+    <div class="chip">Score<span class="num" id="hScore">0</span></div>
+    <div class="chip"><span id="hLimitLabel">Pieces</span><span class="num" id="hLimit">0</span></div>
+  </div>
+  <div id="tray-board"><div id="board" role="grid" aria-label="Tile tray, 8 by 8"></div></div>
+  <div id="tray"></div>
+  <div id="coach" aria-live="polite"></div>
+  <div id="bar"><button id="btnSwap"></button><button id="btnPause">Pause (P)</button><button class="btnMute"></button></div>
+</section>
+
+<section class="screen" id="final">
+  <div class="card">
+    <h2>The order book is full</h2>
+    <p>Every customer has their tiles.</p>
+    <table id="finalTable"></table>
+    <div class="row"><button data-go="orders">Improve stars</button><button class="main" id="btnEndless2">Endless kiln</button></div>
+  </div>
+</section>
+
+<div class="veil" id="pause"><div class="card"><h2>Paused</h2><div class="stack" style="margin:12px auto 0"><button class="main" id="btnResume">Resume</button><button class="btnRestart">Restart</button><button class="btnQuit">Leave</button><button class="btnMute"></button></div></div></div>
+<div class="veil" id="done"><div class="card"><h2 id="dTitle"></h2><div class="bigstars" id="dStars"></div><p id="dText"></p><div class="row" id="dRow"></div></div></div>
+<div id="drag"></div><div id="float" aria-hidden="true"></div>
+
+<script>
+'use strict';
+const N = 8;
+const COLORS = ['#1f4e9c','#2a9d8f','#c8553d','#d98e04','#7b4b94','#4f772d'];
+const SHAPES = [ // [cells, weight]
+  ['#',3],['##',5],['#/#',5],['###',6],['#/#/#',6],['####',3],['#/#/#/#',3],['#####',1],['#/#/#/#/#',1],
+  ['##/##',6],['###/###/###',1],['###/###',2],['##/##/##',2],
+  ['#./##',3],['.#/##',3],['##/#.',3],['##/.#',3],
+  ['#../###',2],['..#/###',2],['##/#./#.',2],['##/.#/.#',2],
+  ['###/.#.',2],['.#./###',2],['##./.##',2],['.##/##.',2],['###/#../#..',1],['###/..#/..#',1]
+].map(([s,w]) => { const rows = s.split('/'), cells = []; rows.forEach((r,y) => [...r].forEach((ch,x) => ch === '#' && cells.push([x,y]))); return {cells, w, W: rows[0].length, H: rows.length}; });
+
+// map: . empty  # tile  g gold  c clay  C double clay
+const MISSIONS = [
+  {name:'Mrs. Fernandez', text:'A small splashback for her kitchen. Fill rows or columns to fire them.', goal:['lines',4], limit:null, star:[14,20],
+   map:['........','........','........','........','........','........','##....##','#####...']},
+  {name:'Kofi\u2019s café', text:'A counter front. Big clears and streaks score far more than single ones.', goal:['score',450], limit:['pieces',45], star:[22,30],
+   map:['........','........','........','........','........','#......#','##....##','###..###']},
+  {name:'The Lindqvists', text:'Gold stars are set into the tray. Clear their lines to collect them.', goal:['gold',8], limit:['pieces',45], star:[20,30],
+   map:['........','.g....g.','........','...gg...','...gg...','........','.g....g.','........']},
+  {name:'Aisha\u2019s courtyard', text:'Raw clay is in the way. Fire its row or column to clear it.', goal:['clay',12], limit:['pieces',45], star:[20,30],
+   map:['........','..c..c..','.c....c.','...cc...','...cc...','.c....c.','..c..c..','........']},
+  {name:'Metro station', text:'The architect wants drama: clear two or more lines with one piece, three times.', goal:['multi',3], limit:['pieces',60], star:[24,40],
+   map:['###..###','###..###','........','........','........','........','........','........']},
+  {name:'Haruto\u2019s bathhouse', text:'Fourteen lines before the kiln cools. Think ahead.', goal:['lines',14], limit:['time',210], star:[38,48],
+   map:['........','........','........','........','........','........','........','........']},
+  {name:'The old library', text:'Double-edged clay needs two clears. Collect the whole floor.', goal:['clay',10], limit:['pieces',55], star:[30,42],
+   map:['........','.c....c.','..C..C..','........','...CC...','........','..C..C..','.c....c.']},
+  {name:'The palace floor', text:'The grand commission: every gold star, with clay guarding the middle.', goal:['gold',10], limit:['pieces',60], star:[30,44],
+   map:['g......g','.g....g.','..c..c..','...gg...','...gg...','..c..c..','.g....g.','........']}
+];
+const GOALTEXT = {lines:n=>`Clear ${n} lines`, score:n=>`Score ${n} points`, gold:n=>`Collect ${n} gold tiles`, clay:n=>`Remove ${n} clay blocks`, multi:n=>`Make ${n} double (or bigger) clears`};
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let save = {stars:[], scores:[], best:0, mute:false};
+try { Object.assign(save, JSON.parse(localStorage.getItem('glazegrid') || '{}')); } catch {}
+const store = () => { try { localStorage.setItem('glazegrid', JSON.stringify(save)); } catch {} };
+
+/* sound: little ceramic chimes, synthesised */
+let ac = null;
+function tone(f, d=.12, type='triangle', vol=.12, when=0) {
+  if (save.mute) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + when;
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+  } catch {}
+}
+const sfx = {
+  pick:() => tone(520,.07), place:() => { tone(190,.09,'square',.07); tone(900,.05,'sine',.08); },
+  no:() => tone(120,.16,'sawtooth',.07),
+  clear:n => [0,4,7,12,16,19].slice(0,3+Math.min(n,3)).forEach((s,i) => tone(523*2**(s/12),.22,'triangle',.11,i*.055)),
+  win:() => [0,4,7,12,7,12].forEach((s,i) => tone(392*2**(s/12),.25,'triangle',.13,i*.11)),
+  lose:() => [7,3,0,-5].forEach((s,i) => tone(294*2**(s/12),.3,'sine',.13,i*.15))
+};
+
+/* state */
+let G = null, screen = 'menu', drag = null, sel = -1, cur = [3,3], timerId = null;
+const cellsEl = [];
+
+function show(id) {
+  screen = id;
+  $$('.screen').forEach(e => e.classList.toggle('on', e.id === id));
+  $$('.veil').forEach(e => e.classList.remove('on'));
+  if (id !== 'game') { clearInterval(timerId); endDrag(); }
+  if (id === 'menu') $('#bestLine').textContent = save.best ? `Best endless score: ${save.best}` : '';
+  if (id === 'orders') drawSlips();
+  if (id !== 'game') { const b = $(`#${id} button.main`) || $(`#${id} button:not(:disabled)`); b && b.focus({preventScroll:true}); }
+}
+const unlocked = i => i === 0 || save.stars[i-1] > 0;
+const starStr = n => '★'.repeat(n) + '☆'.repeat(3-n);
+function drawSlips() {
+  $('#slips').innerHTML = '';
+  MISSIONS.forEach((m,i) => {
+    const b = document.createElement('button');
+    b.className = 'slip'; b.disabled = !unlocked(i);
+    b.innerHTML = `<span>Order ${i+1}</span><b>${m.name}</b><span class="stars">${unlocked(i) ? starStr(save.stars[i]||0) : 'Locked'}</span>`;
+    b.onclick = () => brief(i);
+    $('#slips').append(b);
+  });
+}
+let pending = 0;
+function brief(i) {
+  pending = i; const m = MISSIONS[i];
+  $('#bName').textContent = `Order ${i+1}: ${m.name}`;
+  $('#bText').textContent = m.text;
+  $('#bGoal').textContent = GOALTEXT[m.goal[0]](m.goal[1]);
+  $('#bLimit').textContent = !m.limit ? 'None. Take your time.' : m.limit[0] === 'time' ? `${m.limit[1]} seconds` : `${m.limit[1]} pieces`;
+  $('#bStars').textContent = `Finish within ${m.star[0]} pieces (two stars: ${m.star[1]})`;
+  show('brief');
+}
+
+function start(i) { // i = mission index, or -1 for endless
+  const m = i >= 0 ? MISSIONS[i] : null;
+  G = {i, m, board:Array.from({length:N}, () => Array(N).fill(null)), score:0, placed:0, lines:0, gold:0, clay:0, multi:0,
+       streak:0, dry:0, swaps: m ? 1 : 2, over:false, paused:false, time: m && m.limit && m.limit[0]==='time' ? m.limit[1] : 0, tray:[]};
+  if (m) m.map.forEach((row,y) => [...row].forEach((ch,x) => {
+    if (ch === '#') G.board[y][x] = {c:(x+y)%6};
+    if (ch === 'g') G.board[y][x] = {c:3, gold:true};
+    if (ch === 'c') G.board[y][x] = {clay:1};
+    if (ch === 'C') G.board[y][x] = {clay:2};
+  }));
+  G.tray = i === 0 ? [piece(3), piece(1), piece(9)] : deal();
+  sel = -1; cur = [3,3]; endDrag();
+  show('game'); layout(); render();
+  coach(i === 0 ? 'Drag the 3-tile bar into the gap on the bottom row. A full row fires and clears.' : m ? m.text : 'Keep going as long as your pieces fit.', i === 0);
+  clearInterval(timerId);
+  if (G.time) timerId = setInterval(tick, 1000);
+}
+function tick() {
+  if (!G || G.over || G.paused || screen !== 'game' || document.hidden) return;
+  G.time--; hud();
+  if (G.time <= 10 && G.time > 0) tone(880,.05,'square',.05);
+  if (G.time <= 0) lose('The kiln has cooled.');
+}
+
+/* pieces */
+const piece = (s, c = Math.random()*6|0) => ({s, c});
+function randomShape() {
+  let total = SHAPES.reduce((a,s) => a+s.w, 0), r = Math.random()*total;
+  return SHAPES.findIndex(s => (r -= s.w) < 0);
+}
+function deal() {
+  // Always deal a shelf where at least one piece fits, when any shape can.
+  let t;
+  for (let k = 0; k < 60; k++) { t = [piece(randomShape()), piece(randomShape()), piece(randomShape())]; if (t.some(p => fitsAnywhere(p.s))) return t; }
+  const ok = SHAPES.map((_,i) => i).filter(fitsAnywhere);
+  if (ok.length) t[0] = piece(ok[Math.random()*ok.length|0]);
+  return t;
+}
+const canPlace = (s, x, y) => SHAPES[s].cells.every(([dx,dy]) => x+dx >= 0 && x+dx < N && y+dy >= 0 && y+dy < N && !G.board[y+dy][x+dx]);
+function fitsAnywhere(s) { for (let y=0;y<N;y++) for (let x=0;x<N;x++) if (canPlace(s,x,y)) return true; return false; }
+function fullLines(filled) {
+  const rows = [], cols = [];
+  for (let i=0;i<N;i++) {
+    if ([...Array(N).keys()].every(x => filled(x,i))) rows.push(i);
+    if ([...Array(N).keys()].every(y => filled(i,y))) cols.push(i);
+  }
+  return {rows, cols};
+}
+
+function place(slot, x, y) {
+  const p = G.tray[slot];
+  if (!p || G.over || G.paused || !canPlace(p.s,x,y)) { sfx.no(); return false; }
+  SHAPES[p.s].cells.forEach(([dx,dy]) => G.board[y+dy][x+dx] = {c:p.c});
+  G.tray[slot] = null; G.placed++; G.score += SHAPES[p.s].cells.length; sel = -1; sfx.place();
+  const {rows, cols} = fullLines((cx,cy) => G.board[cy][cx]);
+  const n = rows.length + cols.length, popped = [];
+  if (n) {
+    const hit = new Set();
+    rows.forEach(r => { for (let i=0;i<N;i++) hit.add(r*N+i); });
+    cols.forEach(c => { for (let i=0;i<N;i++) hit.add(i*N+c); });
+    hit.forEach(k => {
+      const cx = k%N, cy = k/N|0, t = G.board[cy][cx];
+      popped.push([k, t.clay ? '#c7a98a' : COLORS[t.c]]);
+      if (t.clay === 2) { t.clay = 1; return; }
+      if (t.clay) G.clay++;
+      if (t.gold) G.gold++;
+      G.board[cy][cx] = null;
+    });
+    G.lines += n; if (n > 1) G.multi++;
+    G.streak++; G.dry = 0;
+    const gain = 20*n + 15*n*(n-1) + 10*(G.streak-1);
+    G.score += gain; sfx.clear(n);
+    say(n > 1 ? `${n} lines! +${gain}` : G.streak > 1 ? `Streak ${G.streak}! +${gain}` : `+${gain}`);
+    if (G.i === 0) coach('Fired! Clear 4 lines to finish. Keep some room for big pieces.', true);
+  } else if (++G.dry >= 3) G.streak = 0;
+  if (G.tray.every(t => !t)) G.tray = deal();
+  render();
+  popped.forEach(([k,color]) => { const e = document.createElement('div'); e.className = 'pop'; e.style.setProperty('--c',color); cellsEl[k].append(e); setTimeout(() => e.remove(), 500); });
+  check();
+  return true;
+}
+const progress = () => ({lines:G.lines, score:G.score, gold:G.gold, clay:G.clay, multi:G.multi})[G.m.goal[0]];
+function check() {
+  if (G.m && progress() >= G.m.goal[1]) return win();
+  if (G.m && G.m.limit && G.m.limit[0] === 'pieces' && G.placed >= G.m.limit[1]) return lose('You have used every piece.');
+  if (!G.tray.some(p => p && fitsAnywhere(p.s))) {
+    if (G.swaps > 0) coach('Nothing fits. Press S or the Swap button.', true);
+    else lose('No piece fits on the tray.');
+  }
+}
+function swap() {
+  if (!G || G.over || G.paused || !G.swaps) return;
+  G.swaps--; endDrag(); sel = -1; G.tray = deal(); sfx.pick(); render(); coach('A fresh shelf.'); check();
+}
+
+function finish(title, stars, text, buttons) {
+  G.over = true; clearInterval(timerId); endDrag();
+  $('#dTitle').textContent = title; $('#dStars').textContent = stars; $('#dText').textContent = text;
+  $('#dRow').innerHTML = '';
+  buttons.forEach(([label, fn, main]) => { const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main'; b.onclick = fn; $('#dRow').append(b); });
+  setTimeout(() => { if (screen === 'game' && G.over) { $('#done').classList.add('on'); const b = $('#dRow button.main'); b && b.focus(); } }, 600);
+}
+function win() {
+  const stars = G.placed <= G.m.star[0] ? 3 : G.placed <= G.m.star[1] ? 2 : 1, i = G.i;
+  save.stars[i] = Math.max(save.stars[i]||0, stars); save.scores[i] = Math.max(save.scores[i]||0, G.score); store(); sfx.win();
+  const last = i === MISSIONS.length-1;
+  finish('Order complete', starStr(stars), `${G.m.name} is delighted. ${G.placed} pieces, ${G.score} points.`,
+    [['Replay', () => start(i)], ['Order book', () => show('orders')], last ? ['Final results', finalScreen, true] : ['Next order', () => brief(i+1), true]]);
+}
+function lose(why) {
+  if (G.over) return; sfx.lose();
+  if (!G.m) {
+    const best = G.score > save.best; if (best) { save.best = G.score; store(); }
+    return finish('Kiln full', '', `${why} You scored ${G.score} with ${G.lines} lines.${best ? ' A new best!' : ` Best: ${save.best}.`}`,
+      [['Menu', () => show('menu')], ['Play again', () => start(-1), true]]);
+  }
+  finish('Order missed', '', `${why} You reached ${progress()} of ${G.m.goal[1]}.`, [['Order book', () => show('orders')], ['Try again', () => start(G.i), true]]);
+}
+function finalScreen() {
+  $('#finalTable').innerHTML = MISSIONS.map((m,i) => `<tr><td>${m.name}</td><td>${starStr(save.stars[i]||0)}</td><td>${save.scores[i]||0} pts</td></tr>`).join('')
+    + `<tr><td>Total</td><td>${save.stars.reduce((a,b) => a+(b||0), 0)} of 24 stars</td><td>${save.scores.reduce((a,b) => a+(b||0), 0)} pts</td></tr>`;
+  show('final');
+}
+
+/* drawing */
+function layout() {
+  const gap = innerWidth < 420 ? 3 : 4;
+  const byW = (Math.min(innerWidth, 700) - 36 - gap*7) / N;
+  const byH = (innerHeight - 248 - gap*7) / (N + 2.6);
+  const cell = Math.max(22, Math.floor(Math.min(byW, byH, 62)));
+  const r = document.documentElement.style;
+  r.setProperty('--cell', cell+'px'); r.setProperty('--gap', gap+'px');
+  r.setProperty('--boardw', Math.max(cell*N + gap*7 + 20, 300) + 'px');
+}
+function tileEl(t) {
+  const e = document.createElement('div');
+  e.className = 'tile' + (t.gold ? ' gold' : '') + (t.clay ? ' clay' : '') + (t.clay === 2 ? ' two' : '');
+  if (!t.clay) e.style.setProperty('--c', COLORS[t.c]);
+  return e;
+}
+function pieceEl(p, size) {
+  const s = SHAPES[p.s], d = document.createElement('div');
+  d.className = 'piece'; d.style.gridTemplateColumns = `repeat(${s.W},${size}px)`; d.style.gridAutoRows = size+'px';
+  s.cells.forEach(([x,y]) => { const i = document.createElement('i'); i.style.gridColumn = x+1; i.style.gridRow = y+1; i.append(tileEl({c:p.c})); d.append(i); });
+  return d;
+}
+function render() {
+  cellsEl.forEach((el,k) => { el.className = 'cell'; el.innerHTML = ''; const t = G.board[k/N|0][k%N]; if (t) el.append(tileEl(t)); });
+  const cell = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cell'));
+  $('#tray').innerHTML = '';
+  G.tray.forEach((p,i) => {
+    const b = document.createElement('button');
+    b.className = 'slot' + (i === sel ? ' sel' : '') + (p && !fitsAnywhere(p.s) ? ' nofit' : '');
+    b.innerHTML = `<small>${i+1}</small>`; b.setAttribute('aria-label', p ? `Piece ${i+1}` : 'Empty');
+    if (p) { b.append(pieceEl(p, Math.floor(cell*.46))); b.onpointerdown = e => grab(e,i); b.onclick = e => { if (e.detail === 0) choose(i); }; }
+    $('#tray').append(b);
+  });
+  hud(); preview();
+}
+function hud() {
+  const m = G.m;
+  $('#hName').textContent = m ? GOALTEXT[m.goal[0]](m.goal[1]) : 'Endless kiln';
+  $('#hGoal').textContent = m ? `${Math.min(progress(), m.goal[1])} / ${m.goal[1]}` : `${G.lines} lines`;
+  $('#goalbar i').style.width = (m ? Math.min(100, progress()/m.goal[1]*100) : 0) + '%';
+  $('#hScore').textContent = G.score;
+  const lim = m && m.limit;
+  $('#hLimitLabel').textContent = !lim ? (m ? 'Used' : 'Best') : lim[0] === 'time' ? 'Seconds' : 'Pieces left';
+  $('#hLimit').textContent = !lim ? (m ? G.placed : Math.max(save.best, G.score)) : lim[0] === 'time' ? G.time : lim[1] - G.placed;
+  $('#btnSwap').textContent = `Swap (S) × ${G.swaps}`; $('#btnSwap').disabled = !G.swaps;
+}
+let ghost = null; // [x,y]
+function preview() {
+  cellsEl.forEach((el,k) => { el.classList.remove('ghost','bad','glow','cursor'); if (el.dataset.g) { el.querySelector('.tile')?.remove(); delete el.dataset.g; } });
+  const slot = drag ? drag.i : sel;
+  if (!G || slot < 0 || !ghost || !G.tray[slot]) return;
+  const p = G.tray[slot], [x,y] = ghost, ok = canPlace(p.s,x,y), mine = new Set();
+  SHAPES[p.s].cells.forEach(([dx,dy]) => {
+    const cx = x+dx, cy = y+dy; if (cx<0||cy<0||cx>=N||cy>=N) return;
+    const el = cellsEl[cy*N+cx]; mine.add(cy*N+cx);
+    if (ok) { const t = tileEl({c:p.c}); el.append(t); el.classList.add('ghost'); el.dataset.g = 1; } else el.classList.add(G.board[cy][cx] ? 'cursor' : 'bad');
+  });
+  if (ok) { // light up lines this move would clear
+    const {rows, cols} = fullLines((cx,cy) => G.board[cy][cx] || mine.has(cy*N+cx));
+    cellsEl.forEach((el,k) => { if (rows.includes(k/N|0) || cols.includes(k%N)) el.classList.add('glow'); });
+  }
+}
+let floatT;
+function say(t) { const f = $('#float'); f.textContent = t; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); clearTimeout(floatT); floatT = setTimeout(() => f.classList.remove('go'), 1000); }
+function coach(t, strong) { $('#coach').textContent = t; $('#coach').classList.toggle('say', !!strong); }
+
+/* input */
+function choose(i) {
+  if (!G || G.over || G.paused || !G.tray[i]) return;
+  sel = i; sfx.pick();
+  const s = SHAPES[G.tray[i].s];
+  cur = [Math.min(cur[0], N-s.W), Math.min(cur[1], N-s.H)];
+  if (!canPlace(G.tray[i].s, cur[0], cur[1])) { // start the keyboard cursor somewhere the piece fits
+    for (let k = 0; k < N*N; k++) if (canPlace(G.tray[i].s, k%N, k/N|0)) { cur = [k%N, k/N|0]; break; }
+  }
+  ghost = [...cur];
+  render();
+}
+function grab(e, i) {
+  if (!G || G.over || G.paused || !G.tray[i] || drag || e.button > 0) return;
+  e.preventDefault();
+  drag = {i, id:e.pointerId, x0:e.clientX, y0:e.clientY, moved:false, lift: e.pointerType === 'touch' ? 70 : 0};
+  sel = i; ghost = null; sfx.pick();
+  $$('.slot').forEach((b,k) => b.classList.toggle('sel', k === i));
+}
+function cellUnder(px, py) { // fractional board coordinates of a point
+  const r = $('#board').getBoundingClientRect(), step = (r.width + parseFloat(getComputedStyle($('#board')).gap)) / N;
+  return [(px - r.left)/step, (py - r.top)/step];
+}
+addEventListener('pointermove', e => {
+  if (!G || screen !== 'game' || G.over || G.paused) return;
+  if (drag) {
+    if (e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX-drag.x0, e.clientY-drag.y0) < 6) return;
+    const p = G.tray[drag.i], s = SHAPES[p.s], d = $('#drag');
+    const size = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cell'));
+    if (!drag.moved) { drag.moved = true; d.innerHTML = ''; d.append(pieceEl(p, size)); d.style.display = 'block'; }
+    const px = e.clientX, py = e.clientY - drag.lift;
+    d.style.translate = `${px - d.offsetWidth/2}px ${py - d.offsetHeight/2}px`;
+    const [fx,fy] = cellUnder(px,py), gx = Math.round(fx - s.W/2), gy = Math.round(fy - s.H/2);
+    ghost = (gx >= -1 && gy >= -1 && gx <= N-s.W+1 && gy <= N-s.H+1) ? [gx,gy] : null;
+    preview();
+  } else if (sel >= 0 && e.pointerType === 'mouse' && e.target.closest('#board')) { hover(e); }
+});
+function hover(e) {
+  const s = SHAPES[G.tray[sel].s], [fx,fy] = cellUnder(e.clientX, e.clientY);
+  ghost = [Math.max(0, Math.min(N-s.W, Math.round(fx - s.W/2))), Math.max(0, Math.min(N-s.H, Math.round(fy - s.H/2)))];
+  cur = [...ghost]; preview();
+}
+function endDrag() { drag = null; ghost = null; $('#drag').style.display = 'none'; }
+addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag, g = ghost; endDrag();
+  if (!d.moved) return choose(d.i);             // a click: pick it up, click the tray to set it down
+  if (g && canPlace(G.tray[d.i].s, g[0], g[1])) place(d.i, g[0], g[1]);
+  else { sel = -1; if (g) sfx.no(); render(); }
+});
+addEventListener('pointercancel', () => { if (drag) { endDrag(); sel = -1; render(); } });
+$('#board').addEventListener('click', e => {
+  if (!G || sel < 0 || !G.tray[sel] || G.over || G.paused) return;
+  hover(e); if (ghost) place(sel, ghost[0], ghost[1]);
+});
+function pause(on) {
+  if (!G || G.over || screen !== 'game') return;
+  G.paused = on; if (on && drag) { endDrag(); sel = -1; render(); }
+  $('#pause').classList.toggle('on', on);
+  if (on) $('#btnResume').focus(); else document.activeElement.blur();
+}
+function setMute(v) { save.mute = v; store(); $$('.btnMute').forEach(b => b.textContent = v ? 'Sound: off' : 'Sound: on'); }
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'm') return setMute(!save.mute);
+  if (screen !== 'game') { if (k === 'escape' && screen !== 'menu') show('menu'); return; }
+  if (k === 'p' || k === 'escape') { e.preventDefault(); return pause(!G.paused); }
+  if (k === 'r') return start(G.i);
+  if (G.paused || G.over) return;
+  if (k === '1' || k === '2' || k === '3') return choose(+k-1);
+  if (k === 's') return swap();
+  const move = {arrowleft:[-1,0], arrowright:[1,0], arrowup:[0,-1], arrowdown:[0,1]}[k];
+  if (move) {
+    e.preventDefault();
+    if (sel < 0 || !G.tray[sel]) { const i = G.tray.findIndex(p => p); return choose(i); }
+    const s = SHAPES[G.tray[sel].s];
+    cur = [Math.max(0, Math.min(N-s.W, cur[0]+move[0])), Math.max(0, Math.min(N-s.H, cur[1]+move[1]))];
+    ghost = [...cur]; preview();
+  } else if ((k === 'enter' || k === ' ') && sel >= 0 && G.tray[sel]) {
+    e.preventDefault(); place(sel, cur[0], cur[1]);
+  }
+});
+addEventListener('resize', () => { layout(); if (G && screen === 'game') render(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+
+/* wire up */
+for (let k=0;k<N*N;k++) { const c = document.createElement('div'); c.className = 'cell'; $('#board').append(c); cellsEl.push(c); }
+[0,1,2,3,null,4,5,0,1].forEach(c => { const i = document.createElement('i'); i.style.position = 'relative'; if (c !== null) i.append(tileEl({c})); $('#logo').append(i); });
+$$('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+$('#btnStart').onclick = () => start(pending);
+$('#btnEndless').onclick = $('#btnEndless2').onclick = () => start(-1);
+$('#btnSwap').onclick = e => { e.currentTarget.blur(); swap(); };
+$('#btnPause').onclick = () => pause(true);
+$('#btnResume').onclick = () => pause(false);
+$('.btnRestart').onclick = () => start(G.i);
+$('.btnQuit').onclick = () => show(G.m ? 'orders' : 'menu');
+$$('.btnMute').forEach(b => b.onclick = () => { b.blur(); setMute(!save.mute); });
+setMute(save.mute); layout(); show('menu');
+</script>
+</body>
+</html>

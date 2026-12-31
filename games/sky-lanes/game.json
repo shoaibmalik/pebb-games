@@ -3,7 +3,7 @@
   "slug": "sky-lanes",
   "description": "Run a busy control tower. Draw flight paths so every plane lands on its own runway without a crash.",
   "category": "driving",
-  "no": 15,
+  "no": 14,
   "line": "Draw each plane home. Keep them apart.",
   "how": "Drag from a plane to draw its path to the runway of the same colour.",
   "keys": [

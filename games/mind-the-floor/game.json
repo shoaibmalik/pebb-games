@@ -1,0 +1,64 @@
+{
+  "title": "Mind the Floor",
+  "slug": "mind-the-floor",
+  "description": "You are the night porter. Deliver the parcel to the door, past falling floors, hidden spikes and wandering doors.",
+  "category": "arcade",
+  "no": 47,
+  "line": "Deliver the parcel. The hotel would rather you didn’t.",
+  "how": "Reach the door. Floors fall away, spikes wait under the carpet and doors wander off, but every trap works the same way each time. Five parcels a floor.",
+  "keys": [
+    [
+      "← → / A D",
+      "Walk"
+    ],
+    [
+      "↑, W or Space",
+      "Jump (hold for higher)"
+    ],
+    [
+      "R",
+      "Retry the floor"
+    ],
+    [
+      "P or Esc",
+      "Pause"
+    ],
+    [
+      "M",
+      "Sound"
+    ]
+  ],
+  "art": [
+    "floors",
+    "stripes",
+    "must"
+  ],
+  "phone": true,
+  "tags": [],
+  "ages": {
+    "min": 12,
+    "max": 18
+  },
+  "controls": [
+    "keyboard",
+    "touch"
+  ],
+  "orientation": "landscape",
+  "status": "live",
+  "featured": false,
+  "dateAdded": "2026-12-31",
+  "colour": "#eeb02b",
+  "howToPlay": [
+    "Reach the door.",
+    "Floors fall away, spikes wait under the carpet and doors wander off, but every trap works the same way each time.",
+    "Five parcels a floor."
+  ],
+  "credits": [
+    {
+      "what": "Game, artwork and sound",
+      "who": "Pebblish",
+      "source": "Original, supplied by the owner",
+      "licence": "Owned by Pebblish"
+    }
+  ]
+}

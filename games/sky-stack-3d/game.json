@@ -3,7 +3,7 @@
   "slug": "sky-stack-3d",
   "description": "Drop each block dead centre. Perfect drops in a row grow the tower wide again.",
   "category": "arcade",
-  "no": 23,
+  "no": 22,
   "line": "Drop each block dead centre.",
   "how": "Perfect drops in a row grow the tower wide again.",
   "keys": [

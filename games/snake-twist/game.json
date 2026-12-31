@@ -3,7 +3,7 @@
   "slug": "snake-twist",
   "description": "Walls appear as you grow. Gold is a bonus. Purple lets you pass through walls.",
   "category": "arcade",
-  "no": 27,
+  "no": 26,
   "line": "Walls appear as you grow.",
   "how": "Gold is a bonus. Purple lets you pass through walls.",
   "keys": [

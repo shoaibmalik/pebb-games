@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Mind the Floor</title>
+<style>
+:root{--night:#0f3b3a;--brass:#e0a83e;--cream:#f7ecd0;--carpet:#a32638;--ink:#08201f}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{background:var(--night) repeating-linear-gradient(90deg,#ffffff0a 0 18px,transparent 18px 36px);color:var(--cream);font-family:"Gill Sans","Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+h1,h2{font-family:"Didot","Bodoni MT",Georgia,serif;font-weight:700}
+h1{font-size:clamp(38px,10vmin,88px);color:var(--brass);line-height:1;text-shadow:0 4px 0 var(--ink)}
+h2{font-size:clamp(24px,5vmin,36px);color:var(--brass)}
+p{line-height:1.45;max-width:520px}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;gap:12px;overflow:auto;padding:18px;text-align:center;background:#08201fd9;z-index:10}
+.screen.on{display:flex}
+.screen>*{flex-shrink:0}.screen>:first-child{margin-top:auto}.screen>:last-child{margin-bottom:auto}
+#menu{background:transparent}
+button{font:inherit;font-weight:700;font-size:16px;color:var(--ink);background:var(--cream);border:0;border-radius:4px;padding:11px 22px;cursor:pointer;box-shadow:0 0 0 2px var(--ink),0 0 0 5px var(--brass),0 8px 0 2px #0006;margin:4px}
+button.main{background:var(--brass)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:4px solid #fff;outline-offset:6px}
+button:active{translate:0 3px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+/* lift panel */
+.floors{display:grid;grid-template-columns:repeat(5,64px);gap:20px 22px;padding:22px;border:3px solid var(--brass);border-radius:14px;background:#0b2b2a}
+@media(max-width:480px){.floors{grid-template-columns:repeat(3,64px)}}
+.floors button{width:64px;height:64px;border-radius:50%;padding:0;font-size:20px;line-height:1.1;margin:0}
+.floors small{display:block;font-size:11px;color:var(--carpet)}
+table{border-collapse:collapse;text-align:left;font-size:15px}
+td{padding:5px 12px;border-bottom:1px solid #e0a83e55}
+#hud{position:fixed;left:0;right:0;top:0;display:none;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-weight:700;z-index:5;pointer-events:none;font-size:clamp(12px,2.4vmin,17px);text-shadow:0 2px 0 var(--ink)}
+#hud button{pointer-events:auto;font-size:13px;padding:6px 10px}
+.pad{position:fixed;bottom:max(6px,env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;padding:0;margin:0;font-size:28px;z-index:6;display:none;touch-action:none;background:#f7ecd0cc}
+#bL{left:10px}#bR{left:86px}#bJ{right:10px;width:70px;height:70px;background:#e0a83ecc}
+.touch #hud.on~.pad{display:block}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Game"></canvas>
+
+<section class="screen on" id="menu">
+  <h1>Mind the Floor</h1>
+  <p>You are the night porter. Deliver the parcel to the door. The hotel would rather you didn't.</p>
+  <div class="row"><button class="main" data-go="floors">Start shift</button><button data-go="help">How to play</button><button class="btnMute"></button></div>
+</section>
+
+<section class="screen" id="floors">
+  <h2>Choose a floor</h2>
+  <p>Finish a floor to ride up to the next.</p>
+  <div class="floors" id="grid"></div>
+  <button data-go="menu">Back</button>
+</section>
+
+<section class="screen" id="help">
+  <h2>Porter's handbook</h2>
+  <p>Reach the door. Floors fall away, spikes wait under the carpet and doors wander off. Every trap works the same way each time, so learn it and beat it. You have 5 parcels per floor.</p>
+  <table>
+    <tr><td>← → or A D</td><td>Walk</td></tr>
+    <tr><td>↑, W or Space</td><td>Jump (hold for higher)</td></tr>
+    <tr><td>R</td><td>Retry the floor</td></tr>
+    <tr><td>P or Esc</td><td>Pause</td></tr>
+    <tr><td>M</td><td>Sound on or off</td></tr>
+  </table>
+  <p>On a phone, use the on-screen buttons and hold it sideways.</p>
+  <button class="main" data-go="menu">Got it</button>
+</section>
+
+<section class="screen" id="pause"><h2>Paused</h2><button class="main" id="bResume">Resume</button><button id="bRetry">Retry floor</button><button id="bLeave">Back to the lift</button><button class="btnMute"></button></section>
+<section class="screen" id="result"><h2 id="rTitle"></h2><p id="rText"></p><div class="row" id="rRow"></div></section>
+<section class="screen" id="final"><h2>Shift over. Every parcel delivered.</h2><table id="fTable"></table><div class="row"><button class="main" data-go="floors">Improve stars</button><button data-go="menu">Menu</button></div></section>
+
+<div id="hud"><span id="hName"></span><span id="hInfo"></span><button id="bPause">Pause</button></div>
+<button class="pad" id="bL" aria-label="Left">◀</button><button class="pad" id="bR" aria-label="Right">▶</button><button class="pad" id="bJ" aria-label="Jump">▲</button>
+
+<script>
+'use strict';
+const T = 40, W = 960, H = 520, DT = 1/60, PW = 22, PH = 32;
+/* All measures below are in tiles. Floor surface is row 10. trigger: at = walking right past x, back = walking left past x. */
+const floor = (a,b) => [a,10,b-a,3];
+const LEVELS = [
+  {name:'Lobby', sign:'Walk right. Jump the gap. Trust nothing.', solids:[floor(0,9),floor(11,24)], door:[21,10], traps:[
+    {t:'vanish', r:[15,10,2,3], at:13.6}]},
+  {name:'Welcome mat', sign:'Something is under the carpet.', solids:[floor(0,24)], door:[21,10], traps:[
+    {t:'spike', r:[8,10,2], at:6.6}, {t:'spike', r:[14,10,2], at:12.7}, {t:'spike', r:[19,10,1], at:17.7}]},
+  {name:'Luggage drop', sign:'Guests keep heavy suitcases.', solids:[floor(0,24)], door:[21,10], traps:[
+    {t:'drop', r:[7,1,2,2], at:6.3}, {t:'drop', r:[12,1,2,2], at:11.4}, {t:'drop', r:[17,1,2,2], at:16.3}]},
+  {name:'The shy door', sign:'Room 4 is not in the mood.', solids:[floor(0,24),[14,8,3,1]], door:[20,10], traps:[
+    {t:'door', to:[2,10], at:17.5}, {t:'vanish', r:[8,10,2,3], back:12.2}, {t:'door', to:[15,8], back:4.6}]},
+  {name:'Trolley dash', sign:'The cleaners are in a hurry.', solids:[floor(0,24)], door:[21,10], traps:[
+    {t:'saw', from:[25,9.55], v:-4.5, at:4}, {t:'saw', from:[25,9.55], v:-5.5, at:10}, {t:'saw', from:[-1,9.55], v:8, at:15}]},
+  {name:'Service lifts', sign:'Wait for your ride.', solids:[floor(0,6),floor(18,24)], door:[21,10], traps:[
+    {t:'ferry', r:[6,10,3,1], to:15, period:6}, {t:'spike', r:[19,10,1], at:17}]},
+  {name:'Opposite wing', sign:'Left feels a lot like right up here.', solids:[floor(0,14),floor(16,24)], door:[21,10], traps:[
+    {t:'flip', at:5}, {t:'spike', r:[10,10,1], at:8.2}, {t:'flip', at:17.5}]},
+  {name:'Two doors', sign:'Only one of them is a room.', solids:[floor(0,24),[5,8,2,1]], door:[21,10], traps:[
+    {t:'fake', x:12, y:10}, {t:'spike', r:[17,10,2], at:15.2}, {t:'door', to:[22,10], at:20}]},
+  {name:'Renovation', sign:'Do not stop. Really.', solids:[floor(0,24)], door:[21,10], traps:[
+    {t:'collapse', from:0, to:19, speed:4.2, at:3}, {t:'spike', r:[9,10,1], at:7.4}, {t:'spike', r:[15,10,1], at:13.4}]},
+  {name:'Penthouse', sign:'The manager saved the best for last.', solids:[floor(0,8),floor(10,24)], door:[21,10], traps:[
+    {t:'spike', r:[5,10,1], at:3.6}, {t:'drop', r:[12,1,2,2], at:11.2}, {t:'vanish', r:[18,10,2,3], at:16.6}, {t:'saw', from:[25,9.55], v:-4, at:14.5}, {t:'door', to:[2,10], at:20.4}, {t:'saw', from:[-1,9.55], v:4.5, back:19}]}
+];
+
+/* ---------- simulation (deterministic, no drawing) ---------- */
+function newState(i) {
+  const L = LEVELS[i];
+  return {i, p:{x:2*T, y:10*T-PH, vx:0, vy:0, g:true, coy:0, buf:0, was:false}, door:[...L.door], flip:false, time:0, dead:false, won:false,
+    tr:L.traps.map(d => ({on:false, t:0, y:0, vy:0, landed:false, x:d.from ? d.from[0]*T : 0}))};
+}
+const hit = (a,b) => a[0] < b[0]+b[2] && a[0]+a[2] > b[0] && a[1] < b[1]+b[3] && a[1]+a[3] > b[1];
+const px = r => [r[0]*T, r[1]*T, r[2]*T, r[3]*T];
+function ferryX(d, t) { const k = (t % d.period) / d.period, u = k < .5 ? k*2 : 2-k*2, s = Math.max(0, Math.min(1, u*1.3-.15)); return (d.r[0] + (d.to-d.r[0])*s)*T; }
+function solidsOf(S) {
+  const L = LEVELS[S.i]; let list = L.solids.map(px);
+  const cut = r => { const out = []; for (const s of list) {
+      if (!hit(s,r)) { out.push(s); continue; }
+      if (s[0] < r[0]) out.push([s[0], s[1], r[0]-s[0], s[3]]);
+      if (s[0]+s[2] > r[0]+r[2]) out.push([r[0]+r[2], s[1], s[0]+s[2]-r[0]-r[2], s[3]]);
+    } list = out; };
+  L.traps.forEach((d,k) => {
+    const s = S.tr[k];
+    if (d.t === 'vanish' && s.on && s.t > .05) cut(px(d.r));
+    if (d.t === 'collapse' && s.on) { const edge = Math.min(d.to, d.from + Math.max(0, s.t-.35)*d.speed); if (edge > d.from) cut([d.from*T, 10*T, (edge-d.from)*T, 3*T]); }
+  });
+  L.traps.forEach((d,k) => {
+    if (d.t === 'drop') list.push([d.r[0]*T, d.r[1]*T + S.tr[k].y, d.r[2]*T, d.r[3]*T]);
+    if (d.t === 'ferry') list.push([ferryX(d,S.time), d.r[1]*T, d.r[2]*T, 14]);
+  });
+  return list;
+}
+function step(S, inp) {
+  if (S.dead || S.won) return;
+  const L = LEVELS[S.i], p = S.p, t0 = S.time;
+  S.time += DT;
+  const cx = (p.x + PW/2)/T;
+  L.traps.forEach((d,k) => {
+    const s = S.tr[k];
+    if (!s.on && ((d.at !== undefined && cx >= d.at) || (d.back !== undefined && cx <= d.back && (k === 0 || S.tr[k-1].on)))) {
+      s.on = true; s.t = 0; S.event = d.t;
+      if (d.t === 'door') S.door = [...d.to];
+      if (d.t === 'flip') S.flip = !S.flip;
+    }
+    if (s.on) s.t += DT;
+  });
+  // ride a ferry
+  L.traps.forEach(d => { if (d.t === 'ferry' && p.g && Math.abs(p.y+PH - d.r[1]*T) < 2) { const fx = ferryX(d,t0); if (p.x+PW > fx && p.x < fx+d.r[2]*T) p.x += ferryX(d,S.time) - fx; } });
+  let dir = (inp.r?1:0) - (inp.l?1:0); if (S.flip) dir = -dir;
+  p.vx += Math.max(-2600*DT, Math.min(2600*DT, dir*230 - p.vx));
+  p.coy = p.g ? .09 : p.coy - DT;
+  if (inp.j && !p.was) p.buf = .11; else p.buf -= DT;
+  p.was = inp.j;
+  if (p.buf > 0 && p.coy > 0) { p.vy = -660; p.coy = 0; p.buf = 0; p.g = false; S.event = 'jump'; }
+  p.vy = Math.min(900, p.vy + (p.vy < 0 && !inp.j ? 4200 : 2050)*DT);
+  // falling luggage
+  L.traps.forEach((d,k) => {
+    const s = S.tr[k];
+    if (d.t !== 'drop' || !s.on || s.landed || s.t < .06) return;
+    s.vy += 3400*DT; s.y += s.vy*DT;
+    const max = (10 - d.r[1] - d.r[3])*T;
+    const box = [d.r[0]*T+2, d.r[1]*T+s.y, d.r[2]*T-4, d.r[3]*T];
+    if (hit(box, [p.x,p.y,PW,PH])) { S.dead = true; S.why = 'Flattened by luggage.'; }
+    if (s.y >= max) { s.y = max; s.landed = true; S.event = 'thud'; }
+  });
+  if (S.dead) return;
+  const solids = solidsOf(S);
+  p.x += p.vx*DT;
+  for (const s of solids) if (hit([p.x,p.y,PW,PH], s)) p.x = p.x+PW/2 < s[0]+s[2]/2 ? s[0]-PW : s[0]+s[2];
+  p.x = Math.max(0, Math.min(W-PW, p.x));
+  p.y += p.vy*DT; p.g = false;
+  for (const s of solids) if (hit([p.x,p.y,PW,PH], s)) { if (p.vy >= 0) { p.y = s[1]-PH; p.g = true; } else p.y = s[1]+s[3]; p.vy = 0; }
+  // hazards
+  const me = [p.x+3, p.y+3, PW-6, PH-3];
+  L.traps.forEach((d,k) => {
+    const s = S.tr[k];
+    if (d.t === 'spike' && s.on && s.t > .09 && d.r[2] && hit(me, [d.r[0]*T+5, d.r[1]*T-15, d.r[2]*T-10, 15])) { S.dead = true; S.why = 'Spikes under the carpet.'; }
+    if (d.t === 'saw' && s.on) { s.x += d.v*T*DT; const sx = s.x, sy = d.from[1]*T; const nx = Math.max(me[0], Math.min(sx, me[0]+me[2])), ny = Math.max(me[1], Math.min(sy, me[1]+me[3])); if (Math.hypot(sx-nx, sy-ny) < 15) { S.dead = true; S.why = 'Run over by the trolley.'; } }
+    if (d.t === 'fake' && hit(me, [d.x*T+8, d.y*T-50, 24, 50])) { s.on = true; S.dead = true; S.why = 'That door had teeth.'; }
+  });
+  if (p.y > H) { S.dead = true; S.why = 'Mind the floor.'; }
+  if (!S.dead && hit(me, [S.door[0]*T+10, S.door[1]*T-46, 20, 46])) S.won = true;
+}
+
+/* ---------- screens, sound, input ---------- */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let save = {stars:[], mute:false};
+try { Object.assign(save, JSON.parse(localStorage.getItem('mindthefloor') || '{}')); } catch {}
+const store = () => { try { localStorage.setItem('mindthefloor', JSON.stringify(save)); } catch {} };
+let ac = null;
+function tone(f, to, d, type='square', vol=.07, when=0) {
+  if (save.mute) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime+when;
+    o.type = type; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(to,t+d);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d);
+  } catch {}
+}
+const SFX = {jump:()=>tone(260,520,.12), die:()=>tone(300,50,.4,'sawtooth',.1), thud:()=>tone(90,40,.18,'square',.13),
+  vanish:()=>tone(180,60,.2,'triangle',.12), collapse:()=>tone(120,40,.5,'sawtooth',.06), spike:()=>tone(900,1400,.08), drop:()=>tone(600,200,.25,'triangle'),
+  saw:()=>tone(140,160,.3,'sawtooth',.05), door:()=>{tone(400,800,.1,'triangle');tone(800,300,.15,'triangle',.08,.1);}, flip:()=>{tone(700,200,.25,'sine',.12);tone(200,700,.25,'sine',.12,.2);},
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,f,.2,'triangle',.12,i*.1))};
+
+let S = null, screen = 'menu', lives = 5, level = 0, deaths = 0, wait = 0, over = false, puffs = [];
+const keys = {}, pad = {l:false,r:false,j:false};
+function show(id) {
+  screen = id;
+  $$('.screen').forEach(e => e.classList.toggle('on', e.id === id));
+  $('#hud').classList.toggle('on', id === 'game'); $('#hud').style.display = id === 'game' ? 'flex' : 'none';
+  if (id === 'floors') drawFloors();
+  if (id === 'menu') S = null;
+  Object.keys(keys).forEach(k => keys[k] = false); pad.l = pad.r = pad.j = false;
+  const b = $(`#${id} button.main`) || $(`#${id} button:not(:disabled)`); if (b) b.focus({preventScroll:true}); else document.activeElement.blur();
+}
+const stars = n => '★'.repeat(n)+'☆'.repeat(3-n);
+function drawFloors() {
+  $('#grid').innerHTML = '';
+  LEVELS.forEach((L,i) => {
+    const b = document.createElement('button'), open = i === 0 || save.stars[i-1] > 0;
+    b.innerHTML = `${i+1}<small>${open ? (save.stars[i] ? stars(save.stars[i]) : 'open') : 'locked'}</small>`;
+    b.disabled = !open; b.title = L.name; b.setAttribute('aria-label', `Floor ${i+1}, ${L.name}`); b.onclick = () => begin(i);
+    $('#grid').append(b);
+  });
+}
+function begin(i) { level = i; lives = 5; deaths = 0; respawn(); show('game'); }
+function respawn() { S = newState(level); wait = 0; over = false; puffs = []; hud(); }
+function hud() { $('#hName').textContent = `Floor ${level+1}: ${LEVELS[level].name}`; $('#hInfo').textContent = `Parcels ${'■'.repeat(lives)}${'□'.repeat(5-lives)}${S.flip ? '  ⇄ reversed' : ''}`; }
+function result(title, text, buttons) {
+  $('#rTitle').textContent = title; $('#rText').textContent = text; $('#rRow').innerHTML = '';
+  buttons.forEach(([label,fn,main]) => { const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'main'; b.onclick = fn; $('#rRow').append(b); });
+  show('result');
+}
+function onDeath() {
+  lives--; deaths++; SFX.die(); hud();
+  for (let k=0;k<16;k++) puffs.push({x:S.p.x+PW/2, y:Math.min(S.p.y+PH/2, H-10), vx:(Math.random()-.5)*320, vy:-Math.random()*360, a:1});
+  wait = 1;
+}
+function onWin() {
+  SFX.win();
+  const n = deaths === 0 ? 3 : deaths <= 2 ? 2 : 1;
+  save.stars[level] = Math.max(save.stars[level]||0, n); store();
+  over = true; wait = .7;
+}
+function afterWin() {
+  const n = deaths === 0 ? 3 : deaths <= 2 ? 2 : 1, last = level === LEVELS.length-1;
+  result('Parcel delivered', `${stars(n)}  ${S.time.toFixed(1)} seconds, ${deaths} parcel${deaths === 1 ? '' : 's'} lost.`,
+    [['Replay', () => begin(level)], ['Lift', () => show('floors')], last ? ['Shift report', finalScreen, true] : ['Next floor', () => begin(level+1), true]]);
+}
+function finalScreen() {
+  $('#fTable').innerHTML = LEVELS.map((L,i) => `<tr><td>${i+1}. ${L.name}</td><td>${stars(save.stars[i]||0)}</td></tr>`).join('')
+    + `<tr><td>Total</td><td>${save.stars.reduce((a,b) => a+(b||0), 0)} of ${LEVELS.length*3}</td></tr>`;
+  show('final');
+}
+function pause(on) { if (on && screen === 'game') show('pause'); else if (!on && screen === 'pause') show('game'); }
+function setMute(v) { save.mute = v; store(); $$('.btnMute').forEach(b => b.textContent = v ? 'Sound: off' : 'Sound: on'); }
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.code;
+  if (k === 'KeyM') return setMute(!save.mute);
+  if (k === 'Escape' || k === 'KeyP') { if (screen === 'game') pause(true); else if (screen === 'pause') pause(false); else if (screen !== 'menu' && k === 'Escape') show('menu'); return; }
+  if (k === 'KeyR' && (screen === 'game' || screen === 'pause')) return begin(level);
+  if (screen !== 'game') return;
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','KeyA','KeyD','KeyW'].includes(k)) { e.preventDefault(); keys[k] = true; }
+});
+addEventListener('keyup', e => keys[e.code] = false);
+addEventListener('blur', () => { Object.keys(keys).forEach(k => keys[k] = false); pause(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
+for (const [id,key] of [['bL','l'],['bR','r'],['bJ','j']]) {
+  const b = $('#'+id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); pad[key] = true; });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n => b.addEventListener(n, () => pad[key] = false));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+addEventListener('touchstart', () => document.body.classList.add('touch'), {once:true});
+$$('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+$('#bPause').onclick = () => pause(true);
+$('#bResume').onclick = () => pause(false);
+$('#bRetry').onclick = () => begin(level);
+$('#bLeave').onclick = () => show('floors');
+$$('.btnMute').forEach(b => b.onclick = () => setMute(!save.mute));
+
+/* ---------- drawing ---------- */
+const c = $('#c'), g = c.getContext('2d');
+let scale = 1, ox = 0, oy = 0;
+function resize() {
+  const d = Math.min(devicePixelRatio||1, 2); c.width = innerWidth*d; c.height = innerHeight*d;
+  scale = Math.min(c.width/W, c.height/H); ox = (c.width-W*scale)/2; oy = (c.height-H*scale)/2;
+}
+addEventListener('resize', resize);
+function block(x,y,w,h) {
+  g.fillStyle = '#5a1f2b'; g.fillRect(x,y,w,h);
+  g.fillStyle = '#a32638'; g.fillRect(x,y,w,10);
+  g.fillStyle = '#e0a83e'; g.fillRect(x,y+10,w,3);
+  g.strokeStyle = '#ffffff14'; g.lineWidth = 2;
+  for (let yy = y+26; yy < y+h; yy += 20) { g.beginPath(); g.moveTo(x,yy); g.lineTo(x+w,yy); g.stroke(); }
+}
+function door(x,y,n) {
+  g.fillStyle = '#e0a83e'; g.fillRect(x+4,y-58,32,58);
+  g.fillStyle = '#4a2a1a'; g.fillRect(x+8,y-54,24,54);
+  g.fillStyle = '#e0a83e'; g.beginPath(); g.arc(x+27,y-26,2.5,0,7); g.fill();
+  g.font = '700 12px Georgia'; g.textAlign = 'center'; g.fillText(n,x+20,y-36);
+}
+function porter(p, t) {
+  const x = p.x+PW/2, y = p.y, face = p.vx < -5 ? -1 : 1, run = p.g && Math.abs(p.vx) > 20 ? Math.sin(t*18)*5 : 0;
+  g.save(); g.translate(x,y); g.scale(face,1);
+  g.strokeStyle = '#f7ecd0'; g.lineWidth = 5; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(-4,23); g.lineTo(-4-run,31); g.moveTo(4,23); g.lineTo(4+run,31); g.stroke();
+  g.fillStyle = '#d7433f'; g.fillRect(-9,12,18,13);
+  g.fillStyle = '#f2c9a0'; g.beginPath(); g.arc(0,8,8,0,7); g.fill();
+  g.fillStyle = '#d7433f'; g.fillRect(-8,-2,15,6); g.fillStyle = '#e0a83e'; g.fillRect(-8,3,15,2);
+  g.fillStyle = '#08201f'; g.fillRect(3,6,2,3);
+  g.fillStyle = '#c99a5b'; g.fillRect(6,14,12,10); g.fillStyle = '#7a5a30'; g.fillRect(11,14,2,10);
+  g.restore();
+}
+function draw() {
+  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,c.width,c.height);
+  g.setTransform(scale,0,0,scale,ox,oy);
+  const view = S || newState(0), L = LEVELS[view.i];
+  g.save(); g.beginPath(); g.rect(0,0,W,H); g.clip();
+  g.fillStyle = '#174f4c'; g.fillRect(0,0,W,H);
+  g.fillStyle = '#1c5b57'; for (let x=0;x<W;x+=64) g.fillRect(x,0,30,H);
+  for (let x=110;x<W;x+=260) { g.fillStyle = '#e0a83e'; g.beginPath(); g.arc(x,150,7,0,7); g.fill(); g.fillStyle = '#ffd97a18'; g.beginPath(); g.moveTo(x,150); g.lineTo(x-55,60); g.lineTo(x+55,60); g.fill(); }
+  g.fillStyle = '#0b2b2a'; g.fillRect(0,0,W,40);
+  g.fillStyle = '#f7ecd0cc'; g.font = '600 18px Trebuchet MS'; g.textAlign = 'center'; g.fillText(L.sign, W/2, 90);
+  // carpet pieces, ferries and luggage come from the same solids the porter stands on
+  const drops = L.traps.map((d,k) => d.t === 'drop' ? [d.r[0]*T, d.r[1]*T+view.tr[k].y, d.r[2]*T, d.r[3]*T] : null);
+  const lifts = L.traps.filter(d => d.t === 'ferry').length;
+  const all = solidsOf(view), extra = lifts + drops.filter(Boolean).length;
+  all.slice(0, all.length-extra).forEach(r => block(r[0], r[1], r[2], r[3]));
+  L.traps.forEach((d,k) => {
+    const s = view.tr[k];
+    if (d.t === 'vanish' && s.on && s.t < .7) { const y = 10*T + s.t*s.t*900; block(d.r[0]*T, y, d.r[2]*T, 24); }
+    if (d.t === 'ferry') { const x = ferryX(d,view.time); g.strokeStyle = '#e0a83e88'; g.lineWidth = 2; g.beginPath(); g.moveTo(x+10,0); g.lineTo(x+10,400); g.moveTo(x+110,0); g.lineTo(x+110,400); g.stroke(); g.fillStyle = '#e0a83e'; g.fillRect(x,400,d.r[2]*T,14); }
+    if (d.t === 'drop') { const [x,y,w,h] = drops[k]; g.fillStyle = '#8a5a2b'; g.fillRect(x+1,y,w-2,h); g.fillStyle = '#c99a5b'; g.fillRect(x+6,y+6,w-12,h-12); g.fillStyle = '#8a5a2b'; g.fillRect(x+w*.3,y,7,h); g.fillRect(x+w*.62,y,7,h); }
+    if (d.t === 'spike' && s.on && d.r[2]) { const up = Math.min(1,s.t/.09)*17; g.fillStyle = '#e8e4da'; for (let x=d.r[0]*T; x<(d.r[0]+d.r[2])*T-1; x+=13.33) { g.beginPath(); g.moveTo(x,d.r[1]*T); g.lineTo(x+6.6,d.r[1]*T-up); g.lineTo(x+13.3,d.r[1]*T); g.fill(); } }
+    if (d.t === 'saw' && s.on) { const y = d.from[1]*T; g.save(); g.translate(s.x,y); g.rotate(view.time*14*Math.sign(d.v)); g.fillStyle = '#e8e4da'; g.beginPath(); for (let a=0;a<16;a++) { const r = a%2 ? 12 : 19; g.lineTo(Math.cos(a*Math.PI/8)*r, Math.sin(a*Math.PI/8)*r); } g.fill(); g.fillStyle = '#d7433f'; g.beginPath(); g.arc(0,0,5,0,7); g.fill(); g.restore(); }
+    if (d.t === 'fake') { door(d.x*T, d.y*T, view.i+1); if (s.on) { g.fillStyle = '#e8e4da'; for (let k2=0;k2<4;k2++) { g.beginPath(); g.moveTo(d.x*T+8+k2*6,d.y*T-54); g.lineTo(d.x*T+11+k2*6,d.y*T-34); g.lineTo(d.x*T+14+k2*6,d.y*T-54); g.fill(); } } }
+  });
+  door(view.door[0]*T, view.door[1]*T, view.i+1);
+  if (!view.dead) porter(view.p, view.time);
+  g.fillStyle = '#f7ecd0';
+  puffs.forEach(q => { g.globalAlpha = Math.max(0,q.a); g.fillRect(q.x-3,q.y-3,6,6); });
+  g.globalAlpha = 1;
+  if (view.dead && screen === 'game') { g.fillStyle = '#08201fcc'; g.fillRect(0,210,W,70); g.fillStyle = '#e0a83e'; g.font = 'italic 700 30px Georgia'; g.fillText(view.why, W/2, 255); }
+  g.restore();
+}
+
+let last = performance.now(), acc = 0;
+function frame(now) {
+  acc += Math.min(.1, (now-last)/1000); last = now;
+  while (acc >= DT) {
+    acc -= DT;
+    if (screen !== 'game' || !S) continue;
+    puffs.forEach(q => { q.x += q.vx*DT; q.y += q.vy*DT; q.vy += 1200*DT; q.a -= DT; });
+    if (wait > 0) {
+      wait -= DT;
+      if (wait <= 0) {
+        if (over) afterWin();
+        else if (lives <= 0) result('Sent home early', `No parcels left on floor ${level+1}. ${S.why}`, [['Lift', () => show('floors')], ['Try again', () => begin(level), true]]);
+        else respawn();
+      }
+      continue;
+    }
+    S.event = null;
+    step(S, {l: keys.ArrowLeft || keys.KeyA || pad.l, r: keys.ArrowRight || keys.KeyD || pad.r, j: keys.ArrowUp || keys.KeyW || keys.Space || pad.j});
+    if (S.event && SFX[S.event]) SFX[S.event]();
+    if (S.event === 'flip') hud();
+    if (S.dead) onDeath(); else if (S.won) onWin();
+  }
+  draw(); requestAnimationFrame(frame);
+}
+setMute(save.mute); resize(); show('menu'); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
